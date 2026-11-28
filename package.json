@@ -1,0 +1,57 @@
+{
+  "name": "findata-x402-mcp",
+  "version": "0.1.0",
+  "description": "MCP server for SEC fundamentals of the S&P 500 (verdicts, financials, signals, SEC events), paid per call in USDC via x402.",
+  "type": "module",
+  "bin": {
+    "findata-x402-mcp": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "mcpName": "io.github.Findata-x402/mcp",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "x402",
+    "sec",
+    "edgar",
+    "xbrl",
+    "fundamentals",
+    "financial-data",
+    "usdc",
+    "base"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Findata-x402/mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Findata-x402/mcp/issues"
+  },
+  "homepage": "https://github.com/Findata-x402/mcp#readme",
+  "engines": {
+    "node": ">=20.10"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && chmod +x dist/index.js",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "snapshot": "node scripts/snapshot-openapi.mjs",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@x402/core": "2.31.0",
+    "@x402/evm": "2.31.0",
+    "viem": "2.57.19"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.17",
+    "typescript": "5.9.3",
+    "vitest": "4.1.12"
+  }
+}

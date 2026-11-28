@@ -1,0 +1,1277 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "findata-x402",
+    "version": "0.1.0",
+    "description": "Normalized financial data on the S&P 500 companies, built from their SEC EDGAR XBRL filings: fiscal-year, quarterly and trailing-twelve-month (TTM) financials with computed ratios, a 0-100 financial health score with sector rank, accounting signals (Piotroski F-score, Altman Z'' zone, Sloan accruals), anomalies, peers, sector rankings and multi-criteria screening. Pay per call in USDC with x402: no account, no API key.\n\nPaid routes answer 402 Payment Required with a PAYMENT-REQUIRED header (base64 JSON, x402 v2: scheme \"exact\", network eip155:8453, asset USDC). An x402 client (e.g. @x402/fetch) signs a USDC authorization and retries with a PAYMENT-SIGNATURE header. An unknown company or sector gets a free 404 before any payment is asked, and the payment is settled only when the response succeeds: any other failed call (4xx, e.g. an invalid parameter) is not charged."
+  },
+  "servers": [
+    {
+      "url": "https://api.findata-x4012.com"
+    }
+  ],
+  "paths": {
+    "/": {
+      "get": {
+        "operationId": "getIndex",
+        "description": "This index: what the API sells, how to pay, every route (JSON).",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/llms.txt": {
+      "get": {
+        "operationId": "getLlmsTxt",
+        "description": "The same index as Markdown, for LLMs.",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/openapi.json": {
+      "get": {
+        "operationId": "getOpenapiJson",
+        "description": "OpenAPI 3.1 description of every route, with parameters and response examples.",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "getHealth",
+        "description": "API status and database connectivity.",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/coverage": {
+      "get": {
+        "operationId": "getCoverage",
+        "description": "What is covered: countries, SIC sectors, company count, last extraction time.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "example": {
+                  "total_companies": 102,
+                  "countries": [
+                    {
+                      "code": "US",
+                      "name": "United States",
+                      "company_count": 102
+                    }
+                  ],
+                  "sectors": [
+                    {
+                      "sic": "3571",
+                      "name": "Electronic Computers",
+                      "company_count": 6
+                    }
+                  ],
+                  "last_extraction": "2026-11-27T02:30:17.417Z"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/company/{id}/preview": {
+      "get": {
+        "operationId": "getCompanyPreview",
+        "description": "Check a company before paying: name, country, sector, ticker, and whether financial data is available.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Company ticker (AAPL), 10-digit SEC CIK (0000320193) or internal id (us_AAPL)",
+            "schema": {
+              "type": "string",
+              "description": "Company ticker (AAPL), 10-digit SEC CIK (0000320193) or internal id (us_AAPL)"
+            },
+            "example": "AAPL"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "us_AAPL",
+                  "name": "Apple Inc.",
+                  "country": "US",
+                  "sector_name": "Electronic Computers",
+                  "ticker": "AAPL",
+                  "last_updated": "2026-11-27T02:30:17.417Z",
+                  "data_available": true
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/company/{id}/verdict": {
+      "get": {
+        "operationId": "getCompanyVerdict",
+        "description": "START HERE, the cheapest call: one-line verdict (healthy/watch/distress) from the latest fiscal year's Altman Z'', Piotroski and Sloan accruals (worst signal wins; distress needs two), plus health score, sector rank. Use for a quick go/no-go on financial soundness or to test your wallet; for the numbers, use /company/{id}/brief ($0.025). Source: SEC EDGAR XBRL filings of the S&P 500 companies, refreshed daily; coverage: GET /coverage (free). Unknown company: free 404, no payment asked.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Company ticker, CIK, or internal ID (e.g. AAPL)",
+            "schema": {
+              "type": "string",
+              "description": "Company ticker, CIK, or internal ID (e.g. AAPL)",
+              "examples": [
+                "AAPL"
+              ]
+            },
+            "example": "AAPL"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "us_AAPL",
+                  "name": "Apple Inc.",
+                  "ticker": "AAPL",
+                  "verdict": "healthy",
+                  "reasons": [],
+                  "line": "Apple Inc. (AAPL): healthy — Altman Z'' safe (3.2), Piotroski 9/9 strong, accruals cash-backed; health score 72 (rank 1/6 in sector)",
+                  "fiscal_year": 2026,
+                  "health_score": 72,
+                  "sector_rank": 1,
+                  "sector_total": 6,
+                  "altman_zone": "safe",
+                  "piotroski": 9,
+                  "accruals_flag": "cash_backed",
+                  "details": {
+                    "path": "/company/us_AAPL/brief",
+                    "price": "$0.025"
+                  }
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Payment required (x402 v2): the PAYMENT-REQUIRED header carries the price, network, asset and payTo. Pay, then retry with a PAYMENT-SIGNATURE header.",
+            "headers": {
+              "payment-required": {
+                "description": "base64-encoded JSON payment requirements (x402 v2)",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Unknown company or sector: free 404, before any payment is asked. Invalid parameter: 400, not charged (payment settles only on success)."
+          }
+        },
+        "x-x402": {
+          "price": "$0.001",
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "USDC"
+        }
+      }
+    },
+    "/company/{id}/snapshot": {
+      "get": {
+        "operationId": "getCompanySnapshot",
+        "description": "Latest key figures of a company in one small call: last fiscal year, trailing twelve months (TTM) and last quarter (revenue, net income, margins, ROE, leverage, liquidity, balance-sheet totals), plus the health score. Use for current headline financials; for history use /company/{id}/financials, for everything at once /company/{id}/brief. Source: SEC EDGAR XBRL filings of the S&P 500 companies, refreshed daily; coverage: GET /coverage (free). Unknown company: free 404, no payment asked.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Company ticker, CIK, or internal ID (e.g. AAPL)",
+            "schema": {
+              "type": "string",
+              "description": "Company ticker, CIK, or internal ID (e.g. AAPL)",
+              "examples": [
+                "AAPL"
+              ]
+            },
+            "example": "AAPL"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "us_AAPL",
+                  "name": "Apple Inc.",
+                  "ticker": "AAPL",
+                  "health_score": 72,
+                  "latest_financials": {
+                    "period_end_date": "2025-09-27",
+                    "period_type": "annual",
+                    "revenue": 416161000000,
+                    "net_income": 112010000000
+                  },
+                  "ttm": {
+                    "period_end_date": "2026-06-27",
+                    "period_type": "ttm",
+                    "fiscal_year": 2026,
+                    "fiscal_quarter": 3,
+                    "revenue": 466643000000,
+                    "net_income": 125600000000
+                  },
+                  "latest_quarter": {
+                    "period_end_date": "2026-06-27",
+                    "period_type": "quarterly",
+                    "fiscal_year": 2026,
+                    "fiscal_quarter": 3,
+                    "revenue": 109417000000
+                  }
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Payment required (x402 v2): the PAYMENT-REQUIRED header carries the price, network, asset and payTo. Pay, then retry with a PAYMENT-SIGNATURE header.",
+            "headers": {
+              "payment-required": {
+                "description": "base64-encoded JSON payment requirements (x402 v2)",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Unknown company or sector: free 404, before any payment is asked. Invalid parameter: 400, not charged (payment settles only on success)."
+          }
+        },
+        "x-x402": {
+          "price": "$0.005",
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "USDC"
+        }
+      }
+    },
+    "/company/{id}/financials": {
+      "get": {
+        "operationId": "getCompanyFinancials",
+        "description": "Full financial history of a company with computed ratios (margins, ROE, leverage, liquidity, growth): fiscal years by default, quarters or trailing twelve months with ?period_type=quarterly|ttm. Use for trends over several periods; for the latest figures only, use /company/{id}/snapshot. Source: SEC EDGAR XBRL filings of the S&P 500 companies, refreshed daily; coverage: GET /coverage (free). Unknown company: free 404, no payment asked.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Company ticker, CIK, or internal ID (e.g. AAPL)",
+            "schema": {
+              "type": "string",
+              "description": "Company ticker, CIK, or internal ID (e.g. AAPL)",
+              "examples": [
+                "AAPL"
+              ]
+            },
+            "example": "AAPL"
+          },
+          {
+            "name": "period_type",
+            "in": "query",
+            "required": false,
+            "description": "annual = fiscal years (10-K, default); quarterly = 3-month quarters (Q4 rebuilt as year minus 9 months); ttm = trailing twelve months ending on each quarter end",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "annual",
+                "quarterly",
+                "ttm"
+              ],
+              "description": "annual = fiscal years (10-K, default); quarterly = 3-month quarters (Q4 rebuilt as year minus 9 months); ttm = trailing twelve months ending on each quarter end"
+            },
+            "example": "ttm"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "us_AAPL",
+                  "name": "Apple Inc.",
+                  "periods": [
+                    {
+                      "period_type": "ttm",
+                      "period_end_date": "2026-06-27",
+                      "fiscal_year": 2026,
+                      "fiscal_quarter": 3,
+                      "revenue": 466643000000,
+                      "net_income": 125600000000,
+                      "operating_margin": 0.32,
+                      "derived_fields": [
+                        "eps_basic",
+                        "eps_diluted"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Payment required (x402 v2): the PAYMENT-REQUIRED header carries the price, network, asset and payTo. Pay, then retry with a PAYMENT-SIGNATURE header.",
+            "headers": {
+              "payment-required": {
+                "description": "base64-encoded JSON payment requirements (x402 v2)",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Unknown company or sector: free 404, before any payment is asked. Invalid parameter: 400, not charged (payment settles only on success)."
+          }
+        },
+        "x-x402": {
+          "price": "$0.008",
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "USDC"
+        }
+      }
+    },
+    "/company/{id}/health": {
+      "get": {
+        "operationId": "getCompanyHealth",
+        "description": "Financial health score 0-100 of a company with its contributing factors and its rank in its SIC sector, on the most recent of TTM and last fiscal year. A heuristic ranking, not a default probability. Use to compare a company's financial strength with its sector; for signals with published thresholds, use /company/{id}/signals. Source: SEC EDGAR XBRL filings of the S&P 500 companies, refreshed daily; coverage: GET /coverage (free). Unknown company: free 404, no payment asked.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Company ticker, CIK, or internal ID (e.g. AAPL)",
+            "schema": {
+              "type": "string",
+              "description": "Company ticker, CIK, or internal ID (e.g. AAPL)",
+              "examples": [
+                "AAPL"
+              ]
+            },
+            "example": "AAPL"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "us_AAPL",
+                  "name": "Apple Inc.",
+                  "health_score": 72,
+                  "components_used": "4/4",
+                  "factors": [
+                    "strong_operating_margins",
+                    "moderate_leverage"
+                  ],
+                  "sector_rank": 1,
+                  "sector_total": 6
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Payment required (x402 v2): the PAYMENT-REQUIRED header carries the price, network, asset and payTo. Pay, then retry with a PAYMENT-SIGNATURE header.",
+            "headers": {
+              "payment-required": {
+                "description": "base64-encoded JSON payment requirements (x402 v2)",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Unknown company or sector: free 404, before any payment is asked. Invalid parameter: 400, not charged (payment settles only on success)."
+          }
+        },
+        "x-x402": {
+          "price": "$0.01",
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "USDC"
+        }
+      }
+    },
+    "/company/{id}/peers": {
+      "get": {
+        "operationId": "getCompanyPeers",
+        "description": "Companies of the same SIC sector as a company, with side-by-side revenue, net margin, ROE and health score (TTM when available). Use to find comparables; to compare companies you already know, use /compare. Source: SEC EDGAR XBRL filings of the S&P 500 companies, refreshed daily; coverage: GET /coverage (free). Unknown company: free 404, no payment asked.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Company ticker, CIK, or internal ID (e.g. AAPL)",
+            "schema": {
+              "type": "string",
+              "description": "Company ticker, CIK, or internal ID (e.g. AAPL)",
+              "examples": [
+                "AAPL"
+              ]
+            },
+            "example": "AAPL"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "us_AAPL",
+                  "name": "Apple Inc.",
+                  "peers": [
+                    {
+                      "id": "us_MSFT",
+                      "name": "Microsoft Corp",
+                      "ticker": "MSFT",
+                      "revenue": 281700000000,
+                      "health_score": 79.6
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Payment required (x402 v2): the PAYMENT-REQUIRED header carries the price, network, asset and payTo. Pay, then retry with a PAYMENT-SIGNATURE header.",
+            "headers": {
+              "payment-required": {
+                "description": "base64-encoded JSON payment requirements (x402 v2)",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Unknown company or sector: free 404, before any payment is asked. Invalid parameter: 400, not charged (payment settles only on success)."
+          }
+        },
+        "x-x402": {
+          "price": "$0.01",
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "USDC"
+        }
+      }
+    },
+    "/company/{id}/anomalies": {
+      "get": {
+        "operationId": "getCompanyAnomalies",
+        "description": "Unusual changes detected in a company's reported figures (spikes, drops, threshold breaches), with severity and period. Use to screen a company for red flags; for scored accounting signals, use /company/{id}/signals. Source: SEC EDGAR XBRL filings of the S&P 500 companies, refreshed daily; coverage: GET /coverage (free). Unknown company: free 404, no payment asked.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Company ticker, CIK, or internal ID (e.g. AAPL)",
+            "schema": {
+              "type": "string",
+              "description": "Company ticker, CIK, or internal ID (e.g. AAPL)",
+              "examples": [
+                "AAPL"
+              ]
+            },
+            "example": "AAPL"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "us_AAPL",
+                  "name": "Apple Inc.",
+                  "count": 1,
+                  "anomalies": [
+                    {
+                      "metric": "net_income",
+                      "anomaly_type": "spike",
+                      "severity": "high",
+                      "change_pct": 0.6
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Payment required (x402 v2): the PAYMENT-REQUIRED header carries the price, network, asset and payTo. Pay, then retry with a PAYMENT-SIGNATURE header.",
+            "headers": {
+              "payment-required": {
+                "description": "base64-encoded JSON payment requirements (x402 v2)",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Unknown company or sector: free 404, before any payment is asked. Invalid parameter: 400, not charged (payment settles only on success)."
+          }
+        },
+        "x-x402": {
+          "price": "$0.008",
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "USDC"
+        }
+      }
+    },
+    "/company/{id}/signals": {
+      "get": {
+        "operationId": "getCompanySignals",
+        "description": "Accounting signals of a company's latest fiscal year, criterion by criterion: Piotroski F-score (9 criteria), Altman Z'' zone with caveats (e.g. utilities), Sloan accruals (earnings quality); not for banks, insurers, REITs (SIC 6000-6799). Use for the detail behind a verdict; for a one-line answer, use /company/{id}/verdict ($0.001). Source: SEC EDGAR XBRL filings of the S&P 500 companies, refreshed daily; coverage: GET /coverage (free). Unknown company: free 404, no payment asked.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Company ticker, CIK, or internal ID (e.g. AAPL)",
+            "schema": {
+              "type": "string",
+              "description": "Company ticker, CIK, or internal ID (e.g. AAPL)",
+              "examples": [
+                "AAPL"
+              ]
+            },
+            "example": "AAPL"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "us_AAPL",
+                  "name": "Apple Inc.",
+                  "applicable": true,
+                  "fiscal_year": 2026,
+                  "piotroski": {
+                    "score": 9,
+                    "max": 9,
+                    "criteria_available": 9,
+                    "interpretation": "strong",
+                    "criteria": {
+                      "positive_roa": true,
+                      "positive_cfo": true,
+                      "roa_improving": true
+                    }
+                  },
+                  "altman_z": {
+                    "score": 3.2,
+                    "zone": "safe",
+                    "caveats": []
+                  },
+                  "accruals": {
+                    "ratio": -0.034,
+                    "flag": "cash_backed"
+                  }
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Payment required (x402 v2): the PAYMENT-REQUIRED header carries the price, network, asset and payTo. Pay, then retry with a PAYMENT-SIGNATURE header.",
+            "headers": {
+              "payment-required": {
+                "description": "base64-encoded JSON payment requirements (x402 v2)",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Unknown company or sector: free 404, before any payment is asked. Invalid parameter: 400, not charged (payment settles only on success)."
+          }
+        },
+        "x-x402": {
+          "price": "$0.01",
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "USDC"
+        }
+      }
+    },
+    "/company/{id}/brief": {
+      "get": {
+        "operationId": "getCompanyBrief",
+        "description": "Everything on one company in one call, for less than the separate routes: reference-period financials (TTM when available), health score and sector rank, Piotroski / Altman / accruals headline, top anomalies, LLM summary when enabled. Use for the full picture of one company. Source: SEC EDGAR XBRL filings of the S&P 500 companies, refreshed daily; coverage: GET /coverage (free). Unknown company: free 404, no payment asked.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Company ticker, CIK, or internal ID (e.g. AAPL)",
+            "schema": {
+              "type": "string",
+              "description": "Company ticker, CIK, or internal ID (e.g. AAPL)",
+              "examples": [
+                "AAPL"
+              ]
+            },
+            "example": "AAPL"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "us_AAPL",
+                  "name": "Apple Inc.",
+                  "ticker": "AAPL",
+                  "financials": {
+                    "period_type": "ttm",
+                    "period_end_date": "2026-09-26",
+                    "revenue": 478834000000,
+                    "net_income": 132175000000,
+                    "operating_margin": 0.33,
+                    "roe": 1.18
+                  },
+                  "health": {
+                    "score": 72,
+                    "components_used": "4/4",
+                    "sector_rank": 1,
+                    "sector_total": 6
+                  },
+                  "signals": {
+                    "piotroski": {
+                      "score": 9,
+                      "criteria_available": 9,
+                      "interpretation": "strong"
+                    },
+                    "altman_z": {
+                      "score": 3.2,
+                      "zone": "safe",
+                      "caveats": []
+                    },
+                    "accruals": {
+                      "ratio": -0.034,
+                      "flag": "cash_backed"
+                    }
+                  },
+                  "anomalies": {
+                    "count": 1,
+                    "top": [
+                      {
+                        "metric": "net_income",
+                        "severity": "medium"
+                      }
+                    ]
+                  },
+                  "unavailable": {
+                    "summary": "feature_disabled"
+                  }
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Payment required (x402 v2): the PAYMENT-REQUIRED header carries the price, network, asset and payTo. Pay, then retry with a PAYMENT-SIGNATURE header.",
+            "headers": {
+              "payment-required": {
+                "description": "base64-encoded JSON payment requirements (x402 v2)",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Unknown company or sector: free 404, before any payment is asked. Invalid parameter: 400, not charged (payment settles only on success)."
+          }
+        },
+        "x-x402": {
+          "price": "$0.025",
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "USDC"
+        }
+      }
+    },
+    "/compare": {
+      "get": {
+        "operationId": "getCompare",
+        "description": "Compare 2 to 10 companies side by side on their reference periods (TTM when available): key metrics, health score, signals, best company per metric; $0.004 per company. Use for companies you already know; to find comparables, use /company/{id}/peers. Source: SEC EDGAR XBRL filings of the S&P 500 companies, refreshed daily; coverage: GET /coverage (free). Malformed list or unknown company: free 400 / 404, no payment asked.",
+        "parameters": [
+          {
+            "name": "ids",
+            "in": "query",
+            "required": true,
+            "description": "2 to 10 comma-separated tickers, CIKs or ids (e.g. AAPL,MSFT)",
+            "schema": {
+              "type": "string",
+              "description": "2 to 10 comma-separated tickers, CIKs or ids (e.g. AAPL,MSFT)"
+            },
+            "example": "AAPL,MSFT,NVDA"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "example": {
+                  "count": 2,
+                  "companies": [
+                    {
+                      "id": "us_AAPL",
+                      "ticker": "AAPL",
+                      "period_type": "ttm",
+                      "revenue": 478834000000,
+                      "operating_margin": 0.33,
+                      "health_score": 72,
+                      "piotroski": 9,
+                      "altman_zone": "safe"
+                    },
+                    {
+                      "id": "us_MSFT",
+                      "ticker": "MSFT",
+                      "period_type": "ttm",
+                      "revenue": 305000000000,
+                      "operating_margin": 0.45,
+                      "health_score": 80,
+                      "piotroski": 6,
+                      "altman_zone": "safe"
+                    }
+                  ],
+                  "leaders": {
+                    "revenue": "us_AAPL",
+                    "operating_margin": "us_MSFT",
+                    "health_score": "us_MSFT"
+                  },
+                  "bases_aligned": true
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Payment required (x402 v2): the PAYMENT-REQUIRED header carries the price, network, asset and payTo. Pay, then retry with a PAYMENT-SIGNATURE header.",
+            "headers": {
+              "payment-required": {
+                "description": "base64-encoded JSON payment requirements (x402 v2)",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Unknown company or sector: free 404, before any payment is asked. Invalid parameter: 400, not charged (payment settles only on success)."
+          }
+        },
+        "x-x402": {
+          "price": "variable — see description",
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "USDC"
+        }
+      }
+    },
+    "/company/{id}/events": {
+      "get": {
+        "operationId": "getCompanyEvents",
+        "description": "SEC events of a company, classified: 8-K items (earnings, executive changes, auditor change, non-reliance, impairments, bankruptcy…), late filings (NT 10-K/Q), amendments, with severity, EDGAR acceptance time and a link to the filing. Use to know what recently happened at a company; to watch many companies at once, use /events. Source: SEC EDGAR filings of the S&P 500 companies, refreshed hourly; coverage: GET /coverage (free). Unknown company: free 404, no payment asked.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Company ticker, CIK, or internal ID (e.g. AAPL)",
+            "schema": {
+              "type": "string",
+              "description": "Company ticker, CIK, or internal ID (e.g. AAPL)",
+              "examples": [
+                "AAPL"
+              ]
+            },
+            "example": "AAPL"
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "description": "YYYY-MM-DD, earliest filing date (default: 365 days ago, at most 730)",
+            "schema": {
+              "type": "string",
+              "description": "YYYY-MM-DD, earliest filing date (default: 365 days ago, at most 730)"
+            }
+          },
+          {
+            "name": "types",
+            "in": "query",
+            "required": false,
+            "description": "comma-separated event types, e.g. auditor_change,non_reliance,executive_change,impairment,late_filing",
+            "schema": {
+              "type": "string",
+              "description": "comma-separated event types, e.g. auditor_change,non_reliance,executive_change,impairment,late_filing"
+            }
+          },
+          {
+            "name": "min_severity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "info",
+                "low",
+                "medium",
+                "high",
+                "critical"
+              ]
+            },
+            "example": "medium"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "us_AAPL",
+                  "name": "Apple Inc.",
+                  "since": "2025-11-27",
+                  "count": 1,
+                  "events": [
+                    {
+                      "accession_number": "0000320193-26-000024",
+                      "form": "8-K",
+                      "filing_date": "2026-11-02",
+                      "acceptance_datetime": "2026-11-02T21:30:23.000Z",
+                      "report_date": "2026-11-02",
+                      "items": [
+                        {
+                          "code": "2.02",
+                          "label": "Results of Operations and Financial Condition"
+                        }
+                      ],
+                      "event_types": [
+                        "earnings_release"
+                      ],
+                      "severity": "info",
+                      "is_amendment": false,
+                      "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000024/aapl-20261102.htm"
+                    }
+                  ],
+                  "refreshed_at": "2026-11-27T10:15:21.000Z"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Payment required (x402 v2): the PAYMENT-REQUIRED header carries the price, network, asset and payTo. Pay, then retry with a PAYMENT-SIGNATURE header.",
+            "headers": {
+              "payment-required": {
+                "description": "base64-encoded JSON payment requirements (x402 v2)",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Unknown company or sector: free 404, before any payment is asked. Invalid parameter: 400, not charged (payment settles only on success)."
+          }
+        },
+        "x-x402": {
+          "price": "$0.005",
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "USDC"
+        }
+      }
+    },
+    "/events": {
+      "get": {
+        "operationId": "getEvents",
+        "description": "Feed of classified SEC events across all covered companies in one call, filtered by type and severity. Use to watch a portfolio or a sector; for one company, use /company/{id}/events. Source: SEC EDGAR filings of the S&P 500 companies, refreshed hourly; coverage: GET /coverage (free).",
+        "parameters": [
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "description": "YYYY-MM-DD, earliest filing date (default: 7 days ago, at most 90)",
+            "schema": {
+              "type": "string",
+              "description": "YYYY-MM-DD, earliest filing date (default: 7 days ago, at most 90)"
+            }
+          },
+          {
+            "name": "types",
+            "in": "query",
+            "required": false,
+            "description": "comma-separated event types, e.g. auditor_change,non_reliance,executive_change,impairment,late_filing",
+            "schema": {
+              "type": "string",
+              "description": "comma-separated event types, e.g. auditor_change,non_reliance,executive_change,impairment,late_filing"
+            }
+          },
+          {
+            "name": "min_severity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "info",
+                "low",
+                "medium",
+                "high",
+                "critical"
+              ]
+            },
+            "example": "high"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "example": {
+                  "since": "2026-11-20",
+                  "count": 1,
+                  "events": [
+                    {
+                      "accession_number": "0000320193-26-000024",
+                      "form": "8-K",
+                      "filing_date": "2026-11-02",
+                      "acceptance_datetime": "2026-11-02T21:30:23.000Z",
+                      "report_date": "2026-11-02",
+                      "items": [
+                        {
+                          "code": "2.02",
+                          "label": "Results of Operations and Financial Condition"
+                        }
+                      ],
+                      "event_types": [
+                        "earnings_release"
+                      ],
+                      "severity": "info",
+                      "is_amendment": false,
+                      "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000024/aapl-20261102.htm",
+                      "company": {
+                        "id": "us_AAPL",
+                        "name": "Apple Inc.",
+                        "ticker": "AAPL"
+                      }
+                    }
+                  ],
+                  "refreshed_at": "2026-11-27T10:15:21.000Z"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Payment required (x402 v2): the PAYMENT-REQUIRED header carries the price, network, asset and payTo. Pay, then retry with a PAYMENT-SIGNATURE header.",
+            "headers": {
+              "payment-required": {
+                "description": "base64-encoded JSON payment requirements (x402 v2)",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Unknown company or sector: free 404, before any payment is asked. Invalid parameter: 400, not charged (payment settles only on success)."
+          }
+        },
+        "x-x402": {
+          "price": "$0.01",
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "USDC"
+        }
+      }
+    },
+    "/sector/{code}/ranking": {
+      "get": {
+        "operationId": "getSectorRanking",
+        "description": "Companies of one SIC sector ranked by revenue, health_score, net_margin or roe. Use to find the leaders of a sector; SIC codes and company counts: GET /coverage (free). Source: SEC EDGAR XBRL filings of the S&P 500 companies, refreshed daily; coverage: GET /coverage (free). SIC code without covered company: free 404, no payment asked.",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "description": "SIC sector code (e.g. 3571)",
+            "schema": {
+              "type": "string",
+              "description": "SIC sector code (e.g. 3571)",
+              "examples": [
+                "3571"
+              ]
+            },
+            "example": "3571"
+          },
+          {
+            "name": "metric",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "revenue",
+                "health_score",
+                "net_margin",
+                "roe"
+              ]
+            },
+            "example": "health_score"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "example": 20
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "example": {
+                  "sector_sic": "3571",
+                  "metric": "health_score",
+                  "total_companies": 6,
+                  "companies": [
+                    {
+                      "rank": 1,
+                      "id": "us_AAPL",
+                      "name": "Apple Inc.",
+                      "metric_value": 72
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Payment required (x402 v2): the PAYMENT-REQUIRED header carries the price, network, asset and payTo. Pay, then retry with a PAYMENT-SIGNATURE header.",
+            "headers": {
+              "payment-required": {
+                "description": "base64-encoded JSON payment requirements (x402 v2)",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Unknown company or sector: free 404, before any payment is asked. Invalid parameter: 400, not charged (payment settles only on success)."
+          }
+        },
+        "x-x402": {
+          "price": "$0.01",
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "USDC"
+        }
+      }
+    },
+    "/screen": {
+      "post": {
+        "operationId": "postScreen",
+        "description": "Find companies matching financial criteria (revenue, margins, ROE, leverage, liquidity, health score, sector, country), sorted and paginated, on TTM when available, else the last fiscal year. Use to search for companies rather than look one up. Source: SEC EDGAR XBRL filings of the S&P 500 companies, refreshed daily; coverage: GET /coverage (free).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "filters": {
+                    "type": "object",
+                    "properties": {
+                      "country": {
+                        "type": "string"
+                      },
+                      "sector_sic": {
+                        "type": "string"
+                      },
+                      "revenue_min": {
+                        "type": "number"
+                      },
+                      "revenue_max": {
+                        "type": "number"
+                      },
+                      "operating_margin_min": {
+                        "type": "number"
+                      },
+                      "net_margin_min": {
+                        "type": "number"
+                      },
+                      "health_score_min": {
+                        "type": "number"
+                      },
+                      "debt_to_equity_max": {
+                        "type": "number"
+                      },
+                      "current_ratio_min": {
+                        "type": "number"
+                      },
+                      "roe_min": {
+                        "type": "number"
+                      }
+                    }
+                  },
+                  "sort_by": {
+                    "type": "string",
+                    "enum": [
+                      "revenue",
+                      "net_income",
+                      "health_score",
+                      "operating_margin",
+                      "net_margin",
+                      "roe",
+                      "name"
+                    ]
+                  },
+                  "sort_order": {
+                    "type": "string",
+                    "enum": [
+                      "asc",
+                      "desc"
+                    ]
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100
+                  },
+                  "offset": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              },
+              "example": {
+                "filters": {
+                  "country": "US",
+                  "revenue_min": 1000000000,
+                  "health_score_min": 60
+                },
+                "sort_by": "health_score",
+                "sort_order": "desc",
+                "limit": 20
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "example": {
+                  "results": [
+                    {
+                      "id": "us_AAPL",
+                      "name": "Apple Inc.",
+                      "revenue": 391035000000,
+                      "health_score": 72
+                    }
+                  ],
+                  "count": 1,
+                  "total": 1
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Payment required (x402 v2): the PAYMENT-REQUIRED header carries the price, network, asset and payTo. Pay, then retry with a PAYMENT-SIGNATURE header.",
+            "headers": {
+              "payment-required": {
+                "description": "base64-encoded JSON payment requirements (x402 v2)",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Unknown company or sector: free 404, before any payment is asked. Invalid parameter: 400, not charged (payment settles only on success)."
+          }
+        },
+        "x-x402": {
+          "price": "$0.02",
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "USDC"
+        }
+      }
+    }
+  }
+}

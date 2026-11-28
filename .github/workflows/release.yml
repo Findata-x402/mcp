@@ -1,0 +1,99 @@
+# Release of findata-x402-mcp, on a tag vX.Y.Z (pushed with the matching
+# release commit by the maintainers' sync script): checks, then npm (trusted
+# publishing: GitHub's OIDC token, no npm token stored), then the official MCP
+# Registry (OIDC too, namespace io.github.Findata-x402).
+#
+# First release only: npm trusted publishing needs the package to exist, so
+# v0.1.0 is published to npm by hand BEFORE its tag is pushed; this workflow
+# then skips npm and publishes to the MCP Registry.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch: # re-run a release by hand: choose the TAG in "Use workflow from"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: npm + MCP Registry
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # OIDC: npm trusted publishing and the MCP Registry login
+    env:
+      # Pinned on purpose (never releases/latest); verified with cosign below.
+      MCP_PUBLISHER_VERSION: v1.8.9
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24 # npm 11: trusted publishing needs npm >= 11.5.1, Node >= 22.14
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false # no cache in a release build
+
+      - name: The tag is the package version
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          if [[ $GITHUB_REF_TYPE != tag || $GITHUB_REF_NAME != "v$version" ]]; then
+            echo "::error::run on the tag v$version (got $GITHUB_REF_TYPE $GITHUB_REF_NAME)"
+            exit 1
+          fi
+          echo "VERSION=$version" >>"$GITHUB_ENV"
+
+      - name: npm is recent enough for trusted publishing
+        run: |
+          v=$(npm --version)
+          echo "npm $v"
+          node -e '
+            const [a, b, c] = process.argv[1].split(".").map(Number);
+            process.exit(a > 11 || (a === 11 && (b > 5 || (b === 5 && c >= 1))) ? 0 : 1);
+          ' "$v"
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+      - name: Publish to npm (trusted publishing)
+        run: |
+          if [[ $(npm view "findata-x402-mcp@$VERSION" version 2>/dev/null) == "$VERSION" ]]; then
+            echo "findata-x402-mcp@$VERSION is already on npm: skipped"
+          else
+            npm publish --access public
+          fi
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+
+      - name: Download and verify mcp-publisher
+        run: |
+          set -euo pipefail
+          os="$(uname -s | tr '[:upper:]' '[:lower:]')"
+          arch="$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')"
+          archive="mcp-publisher_${os}_${arch}.tar.gz"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar xzf "$archive" mcp-publisher
+          rm -f "$archive" "$archive.sigstore.json"
+
+      - name: Publish to the MCP Registry
+        run: |
+          ./mcp-publisher validate
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish

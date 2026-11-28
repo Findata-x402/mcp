@@ -1,0 +1,42 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.Findata-x402/mcp",
+  "title": "findata: SEC fundamentals, paid per call (x402)",
+  "description": "SEC fundamentals of the S&P 500: verdicts, financials, signals, events. Pay per call in USDC.",
+  "repository": {
+    "url": "https://github.com/Findata-x402/mcp",
+    "source": "github"
+  },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "findata-x402-mcp",
+      "version": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "FINDATA_WALLET_PRIVATE_KEY",
+          "description": "Payer wallet key: a dedicated wallet holding a few USDC on Base. Unset = free tools only.",
+          "isRequired": false,
+          "isSecret": true,
+          "format": "string"
+        },
+        {
+          "name": "FINDATA_MAX_USD_PER_CALL",
+          "description": "Cap per payment in USD (default 0.05).",
+          "isRequired": false,
+          "format": "string"
+        },
+        {
+          "name": "FINDATA_MAX_USD_PER_SESSION",
+          "description": "Cap on the total paid since the server started, in USD (default 1.00).",
+          "isRequired": false,
+          "format": "string"
+        }
+      ]
+    }
+  ]
+}
