@@ -5,7 +5,7 @@
 //   FINDATA_API_URL=https://api.example.com npm run snapshot
 import { writeFileSync } from "node:fs";
 
-const base = (process.env.FINDATA_API_URL ?? "https://api.findata-x4012.com").replace(/\/+$/, "");
+const base = (process.env.FINDATA_API_URL ?? "https://api.findata-x402.com").replace(/\/+$/, "");
 const res = await fetch(`${base}/openapi.json`, { headers: { accept: "application/json" } });
 if (!res.ok) {
   console.error(`GET ${base}/openapi.json → ${res.status}`);

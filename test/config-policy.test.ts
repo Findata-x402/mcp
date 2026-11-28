@@ -9,7 +9,7 @@ describe("loadConfig", () => {
   it("defaults: findata on Base mainnet, its payTo pinned, $0.05/call, $1/session, no wallet", () => {
     const c = loadConfig({});
     expect(c).toMatchObject({
-      apiUrl: "https://api.findata-x4012.com",
+      apiUrl: "https://api.findata-x402.com",
       network: "eip155:8453",
       expectedPayTo: FINDATA_MAINNET_PAYTO,
       maxAtomicPerCall: 50_000n,

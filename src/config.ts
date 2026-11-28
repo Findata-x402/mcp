@@ -10,7 +10,7 @@ export type Network = typeof MAINNET | typeof TESTNET;
 
 /** Receiving address of the findata API on Base mainnet (its 402s must name it). */
 export const FINDATA_MAINNET_PAYTO = "0xfc74B2F43bfF045E1C507d56729bD38Ab4106ade";
-export const DEFAULT_API_URL = "https://api.findata-x4012.com";
+export const DEFAULT_API_URL = "https://api.findata-x402.com";
 export const DEFAULT_MAX_USD_PER_CALL = "0.05";
 export const DEFAULT_MAX_USD_PER_SESSION = "1.00";
 
@@ -45,7 +45,7 @@ export function formatUsd(atomic: bigint): string {
 /**
  * Read the configuration.
  *
- * FINDATA_API_URL              API base URL (default https://api.findata-x4012.com)
+ * FINDATA_API_URL              API base URL (default https://api.findata-x402.com)
  * FINDATA_WALLET_PRIVATE_KEY   payer key (0x + 64 hex). A DEDICATED wallet holding a few
  *                              USDC on Base: the server pays with it, within the caps below.
  *                              Without it, only the free tools work.

@@ -2,7 +2,7 @@
 
 MCP server for **SEC EDGAR fundamentals of the S&P 500** — one-line verdicts, financials (annual, quarterly, TTM),
 health score, Piotroski / Altman Z'' / accruals signals, peers, anomalies, classified SEC events, screening —
-from the [findata API](https://api.findata-x4012.com). Paid tools pay **per call in USDC on Base** via
+from the [findata API](https://api.findata-x402.com). Paid tools pay **per call in USDC on Base** via
 [x402](https://x402.org), from a wallet you configure, within spending caps. Free tools need no wallet.
 
 ## Configure (Claude Desktop, Cursor, any MCP client)
@@ -30,7 +30,7 @@ Claude Code: `claude mcp add findata -e FINDATA_WALLET_PRIVATE_KEY=0x… -- npx 
 | `FINDATA_WALLET_PRIVATE_KEY` | unset (free tools only) | payer key; use a dedicated wallet with a small balance |
 | `FINDATA_MAX_USD_PER_CALL` | `0.05` | no payment above this |
 | `FINDATA_MAX_USD_PER_SESSION` | `1.00` | total paid since the server started |
-| `FINDATA_API_URL` | `https://api.findata-x4012.com` | |
+| `FINDATA_API_URL` | `https://api.findata-x402.com` | |
 | `FINDATA_NETWORK` | `eip155:8453` (Base) | `eip155:84532` for Base Sepolia tests |
 | `FINDATA_EXPECTED_PAYTO` | findata's receiving address (mainnet) | payments to any other address are refused |
 
@@ -52,4 +52,4 @@ Each description starts with its price.
 ## Source & license
 
 Source: <https://github.com/Findata-x402/mcp> · License: MIT (this server's code; the findata API itself is
-a paid service). API documentation: <https://api.findata-x4012.com/llms.txt>.
+a paid service). API documentation: <https://api.findata-x402.com/llms.txt>.
