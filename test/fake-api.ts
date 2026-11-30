@@ -21,8 +21,8 @@ export type FakeState = {
   asset: string;
   /** "settle" (default), "reject" (402 again), "error" (500 after payment) */
   onPayment: "settle" | "reject" | "error";
-  /** every request seen: method, path, whether it carried a payment, its body */
-  seen: Array<{ method: string; path: string; paid: boolean; body: string; payment?: any }>;
+  /** every request seen: method, path, whether it carried a payment, its body, its User-Agent */
+  seen: Array<{ method: string; path: string; paid: boolean; body: string; payment?: any; ua?: string; session?: string }>;
 };
 
 export async function startFakeApi(): Promise<{ url: string; state: FakeState; close: () => Promise<void> }> {
@@ -34,7 +34,7 @@ export async function startFakeApi(): Promise<{ url: string; state: FakeState; c
       const path = req.url ?? "/";
       const sig = req.headers["payment-signature"];
       const payment = typeof sig === "string" ? JSON.parse(Buffer.from(sig, "base64").toString("utf8")) : undefined;
-      state.seen.push({ method: req.method ?? "GET", path, paid: !!payment, body, payment });
+      state.seen.push({ method: req.method ?? "GET", path, paid: !!payment, body, payment, ua: req.headers["user-agent"], session: req.headers["x-findata-session"] as string | undefined });
       const json = (code: number, data: unknown, headers: Record<string, string> = {}) => {
         res.writeHead(code, { "content-type": "application/json", ...headers });
         res.end(JSON.stringify(data));

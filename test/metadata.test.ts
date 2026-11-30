@@ -34,4 +34,17 @@ describe("release metadata", () => {
     const key = serverJson.packages[0].environmentVariables.find((v) => v.name === "FINDATA_WALLET_PRIVATE_KEY");
     expect(key).toMatchObject({ isSecret: true, isRequired: false });
   });
+
+  it("every payment control is declared, none other secret", () => {
+    const vars = serverJson.packages[0].environmentVariables;
+    expect(vars.map((v) => v.name)).toEqual([
+      "FINDATA_WALLET_PRIVATE_KEY",
+      "FINDATA_PAYMENT_APPROVAL",
+      "FINDATA_MAX_USD_PER_CALL",
+      "FINDATA_MAX_USD_PER_SESSION",
+      "FINDATA_MAX_USD_PER_DAY",
+      "FINDATA_MAX_BRIEFS_PER_10_MIN",
+    ]);
+    expect(vars.filter((v) => "isSecret" in v && v.isSecret).map((v) => v.name)).toEqual(["FINDATA_WALLET_PRIVATE_KEY"]);
+  });
 });

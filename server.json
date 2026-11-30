@@ -7,21 +7,27 @@
     "url": "https://github.com/Findata-x402/mcp",
     "source": "github"
   },
-  "version": "0.1.0",
+  "version": "0.2.0",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "findata-x402-mcp",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "transport": {
         "type": "stdio"
       },
       "environmentVariables": [
         {
           "name": "FINDATA_WALLET_PRIVATE_KEY",
-          "description": "Payer wallet key: a dedicated wallet holding a few USDC on Base. Unset = free tools only.",
+          "description": "Payer wallet key: a dedicated wallet holding a few USDC on Base. Unset = free tools only. Never in a tool argument.",
           "isRequired": false,
           "isSecret": true,
+          "format": "string"
+        },
+        {
+          "name": "FINDATA_PAYMENT_APPROVAL",
+          "description": "ask (default): each payment waits for your approval in the MCP client, refused if it cannot ask. auto: pays within the caps without asking.",
+          "isRequired": false,
           "format": "string"
         },
         {
@@ -33,6 +39,18 @@
         {
           "name": "FINDATA_MAX_USD_PER_SESSION",
           "description": "Cap on the total paid since the server started, in USD (default 1.00).",
+          "isRequired": false,
+          "format": "string"
+        },
+        {
+          "name": "FINDATA_MAX_USD_PER_DAY",
+          "description": "Cap on the total paid per UTC day, across restarts, in USD (default 2.00).",
+          "isRequired": false,
+          "format": "string"
+        },
+        {
+          "name": "FINDATA_MAX_BRIEFS_PER_10_MIN",
+          "description": "Distinct companies findata_company_report detail=brief may be bought for within 10 minutes (default 5).",
           "isRequired": false,
           "format": "string"
         }

@@ -3,7 +3,12 @@
   "info": {
     "title": "findata-x402",
     "version": "0.1.0",
-    "description": "Normalized financial data on the S&P 500 companies, built from their SEC EDGAR XBRL filings: fiscal-year, quarterly and trailing-twelve-month (TTM) financials with computed ratios, a 0-100 financial health score with sector rank, accounting signals (Piotroski F-score, Altman Z'' zone, Sloan accruals), anomalies, peers, sector rankings and multi-criteria screening. Pay per call in USDC with x402: no account, no API key.\n\nPaid routes answer 402 Payment Required with a PAYMENT-REQUIRED header (base64 JSON, x402 v2: scheme \"exact\", network eip155:8453, asset USDC). An x402 client (e.g. @x402/fetch) signs a USDC authorization and retries with a PAYMENT-SIGNATURE header. An unknown company or sector gets a free 404 before any payment is asked, and the payment is settled only when the response succeeds: any other failed call (4xx, e.g. an invalid parameter) is not charged."
+    "description": "Normalized financial data on the S&P 500 companies, built from their SEC EDGAR XBRL filings: fiscal-year, quarterly and trailing-twelve-month (TTM) financials with computed ratios, a 0-100 financial health score with sector rank, accounting signals (Piotroski F-score, Altman Z'' zone, Sloan accruals), anomalies, peers, sector rankings and multi-criteria screening. Pay per call in USDC with x402: no account, no API key.\n\nPaid routes answer 402 Payment Required with a PAYMENT-REQUIRED header (base64 JSON, x402 v2: scheme \"exact\", network eip155:8453, asset USDC). An x402 client (e.g. @x402/fetch) signs a USDC authorization and retries with a PAYMENT-SIGNATURE header. An unknown company or sector gets a free 404 before any payment is asked, and the payment is settled only when the response succeeds: any other failed call (4xx, e.g. an invalid parameter) is not charged.",
+    "contact": {
+      "name": "findata-x402",
+      "email": "contact@findata-x402.com"
+    },
+    "x-guidance": "Start here:\n- Check a company is covered, for free: GET /company/{id}/preview (or GET /coverage).\n- Cheapest first call: GET /company/{id}/verdict, a one-line healthy / watch / distress verdict (also a way to test an x402 wallet).\n- Everything on one company in one call: GET /company/{id}/brief.\n- Several companies side by side: GET /compare?ids=AAPL,MSFT.\n- Find companies matching financial criteria: POST /screen.\n\nPaid routes answer 402 Payment Required with a PAYMENT-REQUIRED header (base64 JSON, x402 v2: scheme \"exact\", network eip155:8453, asset USDC). An x402 client (e.g. @x402/fetch) signs a USDC authorization and retries with a PAYMENT-SIGNATURE header. An unknown company or sector gets a free 404 before any payment is asked, and the payment is settled only when the response succeeds: any other failed call (4xx, e.g. an invalid parameter) is not charged."
   },
   "servers": [
     {
@@ -19,7 +24,8 @@
           "200": {
             "description": "Success"
           }
-        }
+        },
+        "security": []
       }
     },
     "/llms.txt": {
@@ -30,7 +36,8 @@
           "200": {
             "description": "Success"
           }
-        }
+        },
+        "security": []
       }
     },
     "/openapi.json": {
@@ -41,7 +48,8 @@
           "200": {
             "description": "Success"
           }
-        }
+        },
+        "security": []
       }
     },
     "/health": {
@@ -52,7 +60,8 @@
           "200": {
             "description": "Success"
           }
-        }
+        },
+        "security": []
       }
     },
     "/coverage": {
@@ -64,6 +73,51 @@
             "description": "Success",
             "content": {
               "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "total_companies": {
+                      "type": "number"
+                    },
+                    "countries": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "company_count": {
+                            "type": "number"
+                          }
+                        }
+                      }
+                    },
+                    "sectors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "sic": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "company_count": {
+                            "type": "number"
+                          }
+                        }
+                      }
+                    },
+                    "last_extraction": {
+                      "type": "string"
+                    }
+                  }
+                },
                 "example": {
                   "total_companies": 102,
                   "countries": [
@@ -85,6 +139,10 @@
               }
             }
           }
+        },
+        "security": [],
+        "x-mcp": {
+          "tool": "findata_catalog"
         }
       }
     },
@@ -110,6 +168,32 @@
             "description": "Success",
             "content": {
               "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "country": {
+                      "type": "string"
+                    },
+                    "sector_name": {
+                      "type": "string"
+                    },
+                    "ticker": {
+                      "type": "string"
+                    },
+                    "last_updated": {
+                      "type": "string"
+                    },
+                    "data_available": {
+                      "type": "boolean"
+                    }
+                  }
+                },
                 "example": {
                   "id": "us_AAPL",
                   "name": "Apple Inc.",
@@ -122,6 +206,10 @@
               }
             }
           }
+        },
+        "security": [],
+        "x-mcp": {
+          "tool": "findata_resolve_company"
         }
       }
     },
@@ -150,6 +238,61 @@
             "description": "Success",
             "content": {
               "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "ticker": {
+                      "type": "string"
+                    },
+                    "verdict": {
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "line": {
+                      "type": "string"
+                    },
+                    "fiscal_year": {
+                      "type": "number"
+                    },
+                    "health_score": {
+                      "type": "number"
+                    },
+                    "sector_rank": {
+                      "type": "number"
+                    },
+                    "sector_total": {
+                      "type": "number"
+                    },
+                    "altman_zone": {
+                      "type": "string"
+                    },
+                    "piotroski": {
+                      "type": "number"
+                    },
+                    "accruals_flag": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "object",
+                      "properties": {
+                        "path": {
+                          "type": "string"
+                        },
+                        "price": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
                 "example": {
                   "id": "us_AAPL",
                   "name": "Apple Inc.",
@@ -187,11 +330,30 @@
             "description": "Unknown company or sector: free 404, before any payment is asked. Invalid parameter: 400, not charged (payment settles only on success)."
           }
         },
+        "security": [
+          {
+            "x402": []
+          }
+        ],
         "x-x402": {
           "price": "$0.001",
           "scheme": "exact",
           "network": "eip155:8453",
           "asset": "USDC"
+        },
+        "x-payment-info": {
+          "protocols": [
+            "x402"
+          ],
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.001"
+          }
+        },
+        "x-mcp": {
+          "tool": "findata_company_report",
+          "select": "verdict"
         }
       }
     },
@@ -220,6 +382,83 @@
             "description": "Success",
             "content": {
               "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "ticker": {
+                      "type": "string"
+                    },
+                    "health_score": {
+                      "type": "number"
+                    },
+                    "latest_financials": {
+                      "type": "object",
+                      "properties": {
+                        "period_end_date": {
+                          "type": "string"
+                        },
+                        "period_type": {
+                          "type": "string"
+                        },
+                        "revenue": {
+                          "type": "number"
+                        },
+                        "net_income": {
+                          "type": "number"
+                        }
+                      }
+                    },
+                    "ttm": {
+                      "type": "object",
+                      "properties": {
+                        "period_end_date": {
+                          "type": "string"
+                        },
+                        "period_type": {
+                          "type": "string"
+                        },
+                        "fiscal_year": {
+                          "type": "number"
+                        },
+                        "fiscal_quarter": {
+                          "type": "number"
+                        },
+                        "revenue": {
+                          "type": "number"
+                        },
+                        "net_income": {
+                          "type": "number"
+                        }
+                      }
+                    },
+                    "latest_quarter": {
+                      "type": "object",
+                      "properties": {
+                        "period_end_date": {
+                          "type": "string"
+                        },
+                        "period_type": {
+                          "type": "string"
+                        },
+                        "fiscal_year": {
+                          "type": "number"
+                        },
+                        "fiscal_quarter": {
+                          "type": "number"
+                        },
+                        "revenue": {
+                          "type": "number"
+                        }
+                      }
+                    }
+                  }
+                },
                 "example": {
                   "id": "us_AAPL",
                   "name": "Apple Inc.",
@@ -265,11 +504,30 @@
             "description": "Unknown company or sector: free 404, before any payment is asked. Invalid parameter: 400, not charged (payment settles only on success)."
           }
         },
+        "security": [
+          {
+            "x402": []
+          }
+        ],
         "x-x402": {
           "price": "$0.005",
           "scheme": "exact",
           "network": "eip155:8453",
           "asset": "USDC"
+        },
+        "x-payment-info": {
+          "protocols": [
+            "x402"
+          ],
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.005"
+          }
+        },
+        "x-mcp": {
+          "tool": "findata_company_report",
+          "select": "snapshot"
         }
       }
     },
@@ -314,6 +572,52 @@
             "description": "Success",
             "content": {
               "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "periods": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "period_type": {
+                            "type": "string"
+                          },
+                          "period_end_date": {
+                            "type": "string"
+                          },
+                          "fiscal_year": {
+                            "type": "number"
+                          },
+                          "fiscal_quarter": {
+                            "type": "number"
+                          },
+                          "revenue": {
+                            "type": "number"
+                          },
+                          "net_income": {
+                            "type": "number"
+                          },
+                          "operating_margin": {
+                            "type": "number"
+                          },
+                          "derived_fields": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
                 "example": {
                   "id": "us_AAPL",
                   "name": "Apple Inc.",
@@ -351,11 +655,30 @@
             "description": "Unknown company or sector: free 404, before any payment is asked. Invalid parameter: 400, not charged (payment settles only on success)."
           }
         },
+        "security": [
+          {
+            "x402": []
+          }
+        ],
         "x-x402": {
           "price": "$0.008",
           "scheme": "exact",
           "network": "eip155:8453",
           "asset": "USDC"
+        },
+        "x-payment-info": {
+          "protocols": [
+            "x402"
+          ],
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.008"
+          }
+        },
+        "x-mcp": {
+          "tool": "findata_company_report",
+          "select": "financials"
         }
       }
     },
@@ -384,6 +707,35 @@
             "description": "Success",
             "content": {
               "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "health_score": {
+                      "type": "number"
+                    },
+                    "components_used": {
+                      "type": "string"
+                    },
+                    "factors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "sector_rank": {
+                      "type": "number"
+                    },
+                    "sector_total": {
+                      "type": "number"
+                    }
+                  }
+                },
                 "example": {
                   "id": "us_AAPL",
                   "name": "Apple Inc.",
@@ -414,11 +766,30 @@
             "description": "Unknown company or sector: free 404, before any payment is asked. Invalid parameter: 400, not charged (payment settles only on success)."
           }
         },
+        "security": [
+          {
+            "x402": []
+          }
+        ],
         "x-x402": {
           "price": "$0.01",
           "scheme": "exact",
           "network": "eip155:8453",
           "asset": "USDC"
+        },
+        "x-payment-info": {
+          "protocols": [
+            "x402"
+          ],
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.01"
+          }
+        },
+        "x-mcp": {
+          "tool": "findata_company_report",
+          "select": "health"
         }
       }
     },
@@ -447,6 +818,40 @@
             "description": "Success",
             "content": {
               "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "peers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "ticker": {
+                            "type": "string"
+                          },
+                          "revenue": {
+                            "type": "number"
+                          },
+                          "health_score": {
+                            "type": "number"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
                 "example": {
                   "id": "us_AAPL",
                   "name": "Apple Inc.",
@@ -478,11 +883,30 @@
             "description": "Unknown company or sector: free 404, before any payment is asked. Invalid parameter: 400, not charged (payment settles only on success)."
           }
         },
+        "security": [
+          {
+            "x402": []
+          }
+        ],
         "x-x402": {
           "price": "$0.01",
           "scheme": "exact",
           "network": "eip155:8453",
           "asset": "USDC"
+        },
+        "x-payment-info": {
+          "protocols": [
+            "x402"
+          ],
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.01"
+          }
+        },
+        "x-mcp": {
+          "tool": "findata_compare",
+          "select": "peers"
         }
       }
     },
@@ -511,6 +935,40 @@
             "description": "Success",
             "content": {
               "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "count": {
+                      "type": "number"
+                    },
+                    "anomalies": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "metric": {
+                            "type": "string"
+                          },
+                          "anomaly_type": {
+                            "type": "string"
+                          },
+                          "severity": {
+                            "type": "string"
+                          },
+                          "change_pct": {
+                            "type": "number"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
                 "example": {
                   "id": "us_AAPL",
                   "name": "Apple Inc.",
@@ -542,11 +1000,30 @@
             "description": "Unknown company or sector: free 404, before any payment is asked. Invalid parameter: 400, not charged (payment settles only on success)."
           }
         },
+        "security": [
+          {
+            "x402": []
+          }
+        ],
         "x-x402": {
           "price": "$0.008",
           "scheme": "exact",
           "network": "eip155:8453",
           "asset": "USDC"
+        },
+        "x-payment-info": {
+          "protocols": [
+            "x402"
+          ],
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.008"
+          }
+        },
+        "x-mcp": {
+          "tool": "findata_company_report",
+          "select": "anomalies"
         }
       }
     },
@@ -575,6 +1052,79 @@
             "description": "Success",
             "content": {
               "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "applicable": {
+                      "type": "boolean"
+                    },
+                    "fiscal_year": {
+                      "type": "number"
+                    },
+                    "piotroski": {
+                      "type": "object",
+                      "properties": {
+                        "score": {
+                          "type": "number"
+                        },
+                        "max": {
+                          "type": "number"
+                        },
+                        "criteria_available": {
+                          "type": "number"
+                        },
+                        "interpretation": {
+                          "type": "string"
+                        },
+                        "criteria": {
+                          "type": "object",
+                          "properties": {
+                            "positive_roa": {
+                              "type": "boolean"
+                            },
+                            "positive_cfo": {
+                              "type": "boolean"
+                            },
+                            "roa_improving": {
+                              "type": "boolean"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "altman_z": {
+                      "type": "object",
+                      "properties": {
+                        "score": {
+                          "type": "number"
+                        },
+                        "zone": {
+                          "type": "string"
+                        },
+                        "caveats": {
+                          "type": "array"
+                        }
+                      }
+                    },
+                    "accruals": {
+                      "type": "object",
+                      "properties": {
+                        "ratio": {
+                          "type": "number"
+                        },
+                        "flag": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
                 "example": {
                   "id": "us_AAPL",
                   "name": "Apple Inc.",
@@ -619,11 +1169,30 @@
             "description": "Unknown company or sector: free 404, before any payment is asked. Invalid parameter: 400, not charged (payment settles only on success)."
           }
         },
+        "security": [
+          {
+            "x402": []
+          }
+        ],
         "x-x402": {
           "price": "$0.01",
           "scheme": "exact",
           "network": "eip155:8453",
           "asset": "USDC"
+        },
+        "x-payment-info": {
+          "protocols": [
+            "x402"
+          ],
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.01"
+          }
+        },
+        "x-mcp": {
+          "tool": "findata_company_report",
+          "select": "signals"
         }
       }
     },
@@ -652,6 +1221,134 @@
             "description": "Success",
             "content": {
               "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "ticker": {
+                      "type": "string"
+                    },
+                    "financials": {
+                      "type": "object",
+                      "properties": {
+                        "period_type": {
+                          "type": "string"
+                        },
+                        "period_end_date": {
+                          "type": "string"
+                        },
+                        "revenue": {
+                          "type": "number"
+                        },
+                        "net_income": {
+                          "type": "number"
+                        },
+                        "operating_margin": {
+                          "type": "number"
+                        },
+                        "roe": {
+                          "type": "number"
+                        }
+                      }
+                    },
+                    "health": {
+                      "type": "object",
+                      "properties": {
+                        "score": {
+                          "type": "number"
+                        },
+                        "components_used": {
+                          "type": "string"
+                        },
+                        "sector_rank": {
+                          "type": "number"
+                        },
+                        "sector_total": {
+                          "type": "number"
+                        }
+                      }
+                    },
+                    "signals": {
+                      "type": "object",
+                      "properties": {
+                        "piotroski": {
+                          "type": "object",
+                          "properties": {
+                            "score": {
+                              "type": "number"
+                            },
+                            "criteria_available": {
+                              "type": "number"
+                            },
+                            "interpretation": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "altman_z": {
+                          "type": "object",
+                          "properties": {
+                            "score": {
+                              "type": "number"
+                            },
+                            "zone": {
+                              "type": "string"
+                            },
+                            "caveats": {
+                              "type": "array"
+                            }
+                          }
+                        },
+                        "accruals": {
+                          "type": "object",
+                          "properties": {
+                            "ratio": {
+                              "type": "number"
+                            },
+                            "flag": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "anomalies": {
+                      "type": "object",
+                      "properties": {
+                        "count": {
+                          "type": "number"
+                        },
+                        "top": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "metric": {
+                                "type": "string"
+                              },
+                              "severity": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "unavailable": {
+                      "type": "object",
+                      "properties": {
+                        "summary": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
                 "example": {
                   "id": "us_AAPL",
                   "name": "Apple Inc.",
@@ -717,11 +1414,30 @@
             "description": "Unknown company or sector: free 404, before any payment is asked. Invalid parameter: 400, not charged (payment settles only on success)."
           }
         },
+        "security": [
+          {
+            "x402": []
+          }
+        ],
         "x-x402": {
           "price": "$0.025",
           "scheme": "exact",
           "network": "eip155:8453",
           "asset": "USDC"
+        },
+        "x-payment-info": {
+          "protocols": [
+            "x402"
+          ],
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.025"
+          }
+        },
+        "x-mcp": {
+          "tool": "findata_company_report",
+          "select": "brief"
         }
       }
     },
@@ -747,6 +1463,63 @@
             "description": "Success",
             "content": {
               "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "count": {
+                      "type": "number"
+                    },
+                    "companies": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "ticker": {
+                            "type": "string"
+                          },
+                          "period_type": {
+                            "type": "string"
+                          },
+                          "revenue": {
+                            "type": "number"
+                          },
+                          "operating_margin": {
+                            "type": "number"
+                          },
+                          "health_score": {
+                            "type": "number"
+                          },
+                          "piotroski": {
+                            "type": "number"
+                          },
+                          "altman_zone": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "leaders": {
+                      "type": "object",
+                      "properties": {
+                        "revenue": {
+                          "type": "string"
+                        },
+                        "operating_margin": {
+                          "type": "string"
+                        },
+                        "health_score": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "bases_aligned": {
+                      "type": "boolean"
+                    }
+                  }
+                },
                 "example": {
                   "count": 2,
                   "companies": [
@@ -796,11 +1569,31 @@
             "description": "Unknown company or sector: free 404, before any payment is asked. Invalid parameter: 400, not charged (payment settles only on success)."
           }
         },
+        "security": [
+          {
+            "x402": []
+          }
+        ],
         "x-x402": {
           "price": "variable — see description",
           "scheme": "exact",
           "network": "eip155:8453",
           "asset": "USDC"
+        },
+        "x-payment-info": {
+          "protocols": [
+            "x402"
+          ],
+          "price": {
+            "mode": "dynamic",
+            "currency": "USD",
+            "min": "0.008",
+            "max": "0.040"
+          }
+        },
+        "x-mcp": {
+          "tool": "findata_compare",
+          "select": "compare"
         }
       }
     },
@@ -875,6 +1668,78 @@
             "description": "Success",
             "content": {
               "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "since": {
+                      "type": "string"
+                    },
+                    "count": {
+                      "type": "number"
+                    },
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "accession_number": {
+                            "type": "string"
+                          },
+                          "form": {
+                            "type": "string"
+                          },
+                          "filing_date": {
+                            "type": "string"
+                          },
+                          "acceptance_datetime": {
+                            "type": "string"
+                          },
+                          "report_date": {
+                            "type": "string"
+                          },
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "type": "string"
+                                },
+                                "label": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          },
+                          "event_types": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "severity": {
+                            "type": "string"
+                          },
+                          "is_amendment": {
+                            "type": "boolean"
+                          },
+                          "url": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "refreshed_at": {
+                      "type": "string"
+                    }
+                  }
+                },
                 "example": {
                   "id": "us_AAPL",
                   "name": "Apple Inc.",
@@ -921,11 +1786,29 @@
             "description": "Unknown company or sector: free 404, before any payment is asked. Invalid parameter: 400, not charged (payment settles only on success)."
           }
         },
+        "security": [
+          {
+            "x402": []
+          }
+        ],
         "x-x402": {
           "price": "$0.005",
           "scheme": "exact",
           "network": "eip155:8453",
           "asset": "USDC"
+        },
+        "x-payment-info": {
+          "protocols": [
+            "x402"
+          ],
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.005"
+          }
+        },
+        "x-mcp": {
+          "tool": "findata_events"
         }
       }
     },
@@ -986,6 +1869,86 @@
             "description": "Success",
             "content": {
               "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "since": {
+                      "type": "string"
+                    },
+                    "count": {
+                      "type": "number"
+                    },
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "accession_number": {
+                            "type": "string"
+                          },
+                          "form": {
+                            "type": "string"
+                          },
+                          "filing_date": {
+                            "type": "string"
+                          },
+                          "acceptance_datetime": {
+                            "type": "string"
+                          },
+                          "report_date": {
+                            "type": "string"
+                          },
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "type": "string"
+                                },
+                                "label": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          },
+                          "event_types": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "severity": {
+                            "type": "string"
+                          },
+                          "is_amendment": {
+                            "type": "boolean"
+                          },
+                          "url": {
+                            "type": "string"
+                          },
+                          "company": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "ticker": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "refreshed_at": {
+                      "type": "string"
+                    }
+                  }
+                },
                 "example": {
                   "since": "2026-11-20",
                   "count": 1,
@@ -1035,11 +1998,29 @@
             "description": "Unknown company or sector: free 404, before any payment is asked. Invalid parameter: 400, not charged (payment settles only on success)."
           }
         },
+        "security": [
+          {
+            "x402": []
+          }
+        ],
         "x-x402": {
           "price": "$0.01",
           "scheme": "exact",
           "network": "eip155:8453",
           "asset": "USDC"
+        },
+        "x-payment-info": {
+          "protocols": [
+            "x402"
+          ],
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.01"
+          }
+        },
+        "x-mcp": {
+          "tool": "findata_events"
         }
       }
     },
@@ -1102,6 +2083,40 @@
             "description": "Success",
             "content": {
               "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sector_sic": {
+                      "type": "string"
+                    },
+                    "metric": {
+                      "type": "string"
+                    },
+                    "total_companies": {
+                      "type": "number"
+                    },
+                    "companies": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "rank": {
+                            "type": "number"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "metric_value": {
+                            "type": "number"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
                 "example": {
                   "sector_sic": "3571",
                   "metric": "health_score",
@@ -1133,11 +2148,30 @@
             "description": "Unknown company or sector: free 404, before any payment is asked. Invalid parameter: 400, not charged (payment settles only on success)."
           }
         },
+        "security": [
+          {
+            "x402": []
+          }
+        ],
         "x-x402": {
           "price": "$0.01",
           "scheme": "exact",
           "network": "eip155:8453",
           "asset": "USDC"
+        },
+        "x-payment-info": {
+          "protocols": [
+            "x402"
+          ],
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.01"
+          }
+        },
+        "x-mcp": {
+          "tool": "findata_compare",
+          "select": "sector_ranking"
         }
       }
     },
@@ -1235,6 +2269,37 @@
             "description": "Success",
             "content": {
               "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "revenue": {
+                            "type": "number"
+                          },
+                          "health_score": {
+                            "type": "number"
+                          }
+                        }
+                      }
+                    },
+                    "count": {
+                      "type": "number"
+                    },
+                    "total": {
+                      "type": "number"
+                    }
+                  }
+                },
                 "example": {
                   "results": [
                     {
@@ -1265,13 +2330,75 @@
             "description": "Unknown company or sector: free 404, before any payment is asked. Invalid parameter: 400, not charged (payment settles only on success)."
           }
         },
+        "security": [
+          {
+            "x402": []
+          }
+        ],
         "x-x402": {
           "price": "$0.02",
           "scheme": "exact",
           "network": "eip155:8453",
           "asset": "USDC"
+        },
+        "x-payment-info": {
+          "protocols": [
+            "x402"
+          ],
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.02"
+          }
+        },
+        "x-mcp": {
+          "tool": "findata_screen"
         }
       }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "x402": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "PAYMENT-SIGNATURE",
+        "description": "x402 v2 payment. Call without it: the 402 answer's PAYMENT-REQUIRED header (base64 JSON) gives the price, network, asset and payTo; sign the payment and retry with it here."
+      }
+    }
+  },
+  "x-mcp-tools": {
+    "findata_resolve_company": {
+      "title": "Resolve a company",
+      "description": "Check a company is covered before paying, and get its canonical id: from a ticker (AAPL), a 10-digit SEC CIK (0000320193) or a findata id (us_AAPL) to name, country, SIC sector and whether financial data is available. Use it first instead of guessing identifiers. It does not search by company name. Not for financial data: use findata_company_report."
+    },
+    "findata_catalog": {
+      "title": "Catalog, prices and coverage",
+      "description": "What findata sells and what it costs: every tool and option with its exact price and the HTTP route it calls, plus coverage (countries, SIC sectors, company count) and data freshness (last extraction). Use it to plan spending before several paid calls, or to find SIC sector codes. Not to check one company: use findata_resolve_company."
+    },
+    "findata_company_report": {
+      "title": "Company report (SEC fundamentals)",
+      "description": "Fundamentals of ONE company from its SEC EDGAR XBRL filings, at the level of detail you choose: pick the cheapest detail that answers the question (verdict first). brief has everything in one call, for less than the separate details. Not for several companies (use findata_compare or findata_screen), not for SEC events (use findata_events).",
+      "selector": {
+        "name": "detail",
+        "description": "What to return, with its price per call"
+      }
+    },
+    "findata_compare": {
+      "title": "Compare companies, peers, sector ranking",
+      "description": "Several companies side by side or against their sector: compare (2 to 10 companies you already know, ids=AAPL,MSFT), peers (the companies of one company's sector, to find comparables), sector_ranking (the leaders of one SIC sector by a metric). Use it instead of one findata_company_report per company. Not to search by criteria: use findata_screen.",
+      "selector": {
+        "name": "mode",
+        "description": "Which comparison, with its price per call"
+      }
+    },
+    "findata_screen": {
+      "title": "Screen companies by criteria",
+      "description": "Find S&P 500 companies matching financial criteria (revenue, margins, ROE, leverage, liquidity, health score, sector, country), sorted and paginated, in ONE call. Use it to search or shortlist, and instead of calling findata_company_report on many companies. Not to look up a company you already know."
+    },
+    "findata_events": {
+      "title": "SEC events",
+      "description": "Classified SEC events (8-K items such as earnings, executive or auditor changes, impairments; late filings; amendments) with severity and a link to the filing: of ONE company (pass id) or of all covered companies (omit id), filtered by date, type and severity. Not for financial statements: use findata_company_report."
     }
   }
 }
