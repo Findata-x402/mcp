@@ -1,6 +1,6 @@
 {
   "name": "findata-x402-mcp",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "description": "MCP server for SEC fundamentals of the S&P 500 (verdicts, financials, signals, SEC events), paid per call in USDC via x402.",
   "type": "module",
   "bin": {
@@ -45,13 +45,13 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
-    "@x402/core": "2.31.0",
-    "@x402/evm": "2.31.0",
-    "viem": "2.57.19"
+    "@x402/core": "2.33.0",
+    "@x402/evm": "2.33.0",
+    "viem": "2.58.8"
   },
   "devDependencies": {
     "@types/node": "22.19.17",
-    "typescript": "5.9.3",
-    "vitest": "4.1.12"
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
   }
 }
