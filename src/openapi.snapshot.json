@@ -1736,7 +1736,7 @@
           }
         ],
         "x-x402": {
-          "price": "$0.008",
+          "price": "$0.01",
           "scheme": "exact",
           "network": "eip155:8453",
           "asset": "USDC"
@@ -1748,7 +1748,7 @@
           "price": {
             "mode": "fixed",
             "currency": "USD",
-            "amount": "0.008"
+            "amount": "0.01"
           }
         },
         "x-mcp": {
@@ -2012,7 +2012,7 @@
           }
         ],
         "x-x402": {
-          "price": "$0.01",
+          "price": "$0.005",
           "scheme": "exact",
           "network": "eip155:8453",
           "asset": "USDC"
@@ -2024,7 +2024,7 @@
           "price": {
             "mode": "fixed",
             "currency": "USD",
-            "amount": "0.01"
+            "amount": "0.005"
           }
         },
         "x-mcp": {
@@ -2531,7 +2531,7 @@
           }
         ],
         "x-x402": {
-          "price": "$0.008",
+          "price": "$0.01",
           "scheme": "exact",
           "network": "eip155:8453",
           "asset": "USDC"
@@ -2543,7 +2543,7 @@
           "price": {
             "mode": "fixed",
             "currency": "USD",
-            "amount": "0.008"
+            "amount": "0.01"
           }
         },
         "x-mcp": {
