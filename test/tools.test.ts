@@ -24,8 +24,9 @@ describe("toolsFromOpenApi (real document)", () => {
       "findata_compare",
       "findata_screen",
       "findata_events",
+      "findata_crypto_treasuries",
     ]);
-    expect(tools.flatMap((t) => t.operations).length).toBe(15);
+    expect(tools.flatMap((t) => t.operations).length).toBe(17);
     expect(tools.flatMap((t) => t.operations.map((o) => o.path))).not.toEqual(
       expect.arrayContaining(["/", "/health", "/llms.txt", "/openapi.json"]),
     );
@@ -40,7 +41,7 @@ describe("toolsFromOpenApi (real document)", () => {
     expect(byName.findata_catalog.paid).toBe(false);
     expect(report.paid).toBe(true);
     expect(report.description).toMatch(
-      /^\[Paid per call in USDC on Base via x402, from your wallet, after your approval: detail=verdict \$0\.001, detail=snapshot \$0\.005, .*detail=brief \$0\.025\] Fundamentals of ONE company/,
+      /^\[Paid per call in USDC on Base via x402, from your wallet, after your approval \(the only side effect; errors and repeats within the hour cost nothing\): detail=verdict \$0\.001, detail=snapshot \$0\.005, .*detail=brief \$0\.025\] Fundamentals of ONE company/,
     );
     expect(compare.description).toContain("mode=compare variable (see its description)");
     expect(byName.findata_screen.description).toMatch(/^\[Paid per call .*: \$0\.02\] Find S&P 500 companies/);
@@ -145,10 +146,21 @@ describe("buildRequest", () => {
 
 it("catalogOf: every option with its route and price", () => {
   const catalog = catalogOf(tools);
-  expect(catalog).toHaveLength(15);
+  expect(catalog).toHaveLength(17);
   expect(catalog).toContainEqual(
     expect.objectContaining({ tool: "findata_company_report", option: "detail=verdict", route: "GET /company/{id}/verdict", price: "$0.001" }),
   );
   expect(catalog).toContainEqual(expect.objectContaining({ tool: "findata_resolve_company", option: null, price: "free" }));
   expect(catalog).toContainEqual(expect.objectContaining({ tool: "findata_events", route: "GET /events", price: "$0.01" }));
+});
+
+it("findata_crypto_treasuries: a free view and a paid one, the asset only for the paid one", () => {
+  const crypto = byName.findata_crypto_treasuries;
+  expect(crypto.paid).toBe(true);
+  expect(crypto.description).toContain("view=universe free, view=treasuries $0.02");
+  expect(crypto.inputSchema.required).toEqual(["view"]);
+  expect(buildRequest(crypto, { view: "universe" }).pathAndQuery).toBe("/crypto/universe");
+  expect(buildRequest(crypto, { view: "treasuries", asset: "BTC", limit: 10 }).pathAndQuery).toBe("/crypto/treasuries?asset=BTC&limit=10");
+  expect(() => buildRequest(crypto, { view: "treasuries" })).toThrow("missing required argument: asset");
+  expect(() => buildRequest(crypto, { view: "universe", asset: "BTC" })).toThrow("do not apply to view=universe");
 });

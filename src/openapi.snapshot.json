@@ -3,7 +3,7 @@
   "info": {
     "title": "findata-x402",
     "version": "0.1.0",
-    "description": "Normalized financial data on the S&P 500 companies, built from their SEC EDGAR XBRL filings: fiscal-year, quarterly and trailing-twelve-month (TTM) financials with computed ratios, a 0-100 financial health score with sector rank, accounting signals (Piotroski F-score, Altman Z'' zone, Sloan accruals), anomalies, peers, sector rankings and multi-criteria screening. Pay per call in USDC with x402: no account, no API key.\n\nPaid routes answer 402 Payment Required with a PAYMENT-REQUIRED header (base64 JSON, x402 v2: scheme \"exact\", network eip155:8453, asset USDC). An x402 client (e.g. @x402/fetch) signs a USDC authorization and retries with a PAYMENT-SIGNATURE header. An unknown company or sector gets a free 404 before any payment is asked, and the payment is settled only when the response succeeds: any other failed call (4xx, e.g. an invalid parameter) is not charged.",
+    "description": "Normalized financial data on the S&P 500 companies from their SEC EDGAR filings: annual, quarterly and trailing-twelve-month (TTM) financials with ratios, a 0-100 health score with sector rank, accounting signals (Piotroski F-score, Altman Z'', Sloan accruals), anomalies, SEC events, peers, sector rankings and screening. Pay per call in USDC with x402: no account, no API key.\n\nPaid routes answer 402 Payment Required with a PAYMENT-REQUIRED header (base64 JSON, x402 v2: scheme \"exact\", network eip155:8453, asset USDC). An x402 client (e.g. @x402/fetch) signs a USDC authorization and retries with a PAYMENT-SIGNATURE header. An unknown company or sector gets a free 404 before any payment is asked, and the payment is settled only when the response succeeds: any other failed call (4xx, e.g. an invalid parameter) is not charged.",
     "contact": {
       "name": "findata-x402",
       "email": "contact@findata-x402.com"
@@ -31,7 +31,7 @@
     "/llms.txt": {
       "get": {
         "operationId": "getLlmsTxt",
-        "description": "The same index as Markdown, for LLMs.",
+        "description": "For LLMs: what the API sells, how to pay, which route to call and what it returns (compact; every detail: /llms-full.txt).",
         "responses": {
           "200": {
             "description": "Success"
@@ -93,7 +93,12 @@
                           "company_count": {
                             "type": "number"
                           }
-                        }
+                        },
+                        "required": [
+                          "code",
+                          "name",
+                          "company_count"
+                        ]
                       }
                     },
                     "sectors": {
@@ -105,18 +110,35 @@
                             "type": "string"
                           },
                           "name": {
-                            "type": "string"
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "company_count": {
                             "type": "number"
                           }
-                        }
+                        },
+                        "required": [
+                          "sic",
+                          "name",
+                          "company_count"
+                        ]
                       }
                     },
                     "last_extraction": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
-                  }
+                  },
+                  "required": [
+                    "total_companies",
+                    "countries",
+                    "sectors",
+                    "last_extraction"
+                  ]
                 },
                 "example": {
                   "total_companies": 102,
@@ -181,10 +203,16 @@
                       "type": "string"
                     },
                     "sector_name": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "ticker": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "last_updated": {
                       "type": "string"
@@ -192,7 +220,16 @@
                     "data_available": {
                       "type": "boolean"
                     }
-                  }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "country",
+                    "sector_name",
+                    "ticker",
+                    "last_updated",
+                    "data_available"
+                  ]
                 },
                 "example": {
                   "id": "us_AAPL",
@@ -210,6 +247,169 @@
         "security": [],
         "x-mcp": {
           "tool": "findata_resolve_company"
+        }
+      }
+    },
+    "/crypto/universe": {
+      "get": {
+        "operationId": "getCryptoUniverse",
+        "description": "The crypto-treasury companies covered (CIK, ticker, type, date added, assets with a position) and the assets open on GET /crypto/treasuries (at least 3 issuers).",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "count": {
+                      "type": "number"
+                    },
+                    "issuers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "ticker": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "cik": {
+                            "type": "string"
+                          },
+                          "company_type": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "treasury_strategy",
+                              "miner",
+                              "exchange_broker",
+                              "other_operating",
+                              null
+                            ]
+                          },
+                          "added_at": {
+                            "type": "string"
+                          },
+                          "assets": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "BTC",
+                                "ETH"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "ticker",
+                          "name",
+                          "cik",
+                          "company_type",
+                          "added_at",
+                          "assets"
+                        ]
+                      }
+                    },
+                    "assets": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "asset": {
+                            "type": "string",
+                            "enum": [
+                              "BTC",
+                              "ETH"
+                            ]
+                          },
+                          "open": {
+                            "type": "boolean"
+                          },
+                          "issuers": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "asset",
+                          "open",
+                          "issuers"
+                        ]
+                      }
+                    },
+                    "metadata": {
+                      "type": "object",
+                      "properties": {
+                        "source": {
+                          "type": "string"
+                        },
+                        "extracted_at": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "disclaimer": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "source",
+                        "extracted_at",
+                        "disclaimer"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "count",
+                    "issuers",
+                    "assets",
+                    "metadata"
+                  ]
+                },
+                "example": {
+                  "count": 1,
+                  "issuers": [
+                    {
+                      "id": "us_0001050446",
+                      "ticker": "MSTR",
+                      "name": "Strategy Inc",
+                      "cik": "0001050446",
+                      "company_type": "treasury_strategy",
+                      "added_at": "2026-12-02",
+                      "assets": [
+                        "BTC"
+                      ]
+                    }
+                  ],
+                  "assets": [
+                    {
+                      "asset": "BTC",
+                      "open": true,
+                      "issuers": 16
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "x-mcp": {
+          "tool": "findata_crypto_treasuries",
+          "select": "universe"
         }
       }
     },
@@ -248,37 +448,101 @@
                       "type": "string"
                     },
                     "ticker": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "verdict": {
-                      "type": "string"
+                      "type": "string",
+                      "enum": [
+                        "healthy",
+                        "watch",
+                        "distress",
+                        "insufficient_data",
+                        "not_applicable"
+                      ]
                     },
                     "reasons": {
-                      "type": "array"
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
                     },
                     "line": {
                       "type": "string"
                     },
                     "fiscal_year": {
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "health_score": {
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "sector_rank": {
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "sector_total": {
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "altman_z": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "altman_zone": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "enum": [
+                        "safe",
+                        "grey",
+                        "distress",
+                        null
+                      ]
                     },
                     "piotroski": {
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "piotroski_interpretation": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "enum": [
+                        "strong",
+                        "neutral",
+                        "weak",
+                        null
+                      ]
                     },
                     "accruals_flag": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "enum": [
+                        "cash_backed",
+                        "moderate",
+                        "high_accruals",
+                        null
+                      ]
                     },
                     "details": {
                       "type": "object",
@@ -289,9 +553,119 @@
                         "price": {
                           "type": "string"
                         }
-                      }
+                      },
+                      "required": [
+                        "path",
+                        "price"
+                      ]
+                    },
+                    "metadata": {
+                      "type": "object",
+                      "properties": {
+                        "source": {
+                          "type": "string"
+                        },
+                        "accounting_standard": {
+                          "type": "string"
+                        },
+                        "reporting_currency": {
+                          "type": "string"
+                        },
+                        "reporting_frequency": {
+                          "type": "string",
+                          "enum": [
+                            "annual",
+                            "quarterly",
+                            "ttm",
+                            "mixed",
+                            "unknown"
+                          ]
+                        },
+                        "peer_basis": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "as_of": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "freshness_days": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "is_stale": {
+                          "type": "boolean"
+                        },
+                        "coverage": {
+                          "type": "string"
+                        },
+                        "completeness": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "is_restated": {
+                          "type": "boolean"
+                        },
+                        "is_estimated": {
+                          "type": "boolean"
+                        },
+                        "last_filing_date": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "last_updated": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "source",
+                        "accounting_standard",
+                        "reporting_currency",
+                        "reporting_frequency",
+                        "peer_basis",
+                        "as_of",
+                        "freshness_days",
+                        "is_stale",
+                        "coverage",
+                        "completeness",
+                        "is_restated",
+                        "is_estimated",
+                        "last_filing_date",
+                        "last_updated"
+                      ]
                     }
-                  }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "ticker",
+                    "verdict",
+                    "reasons",
+                    "line",
+                    "fiscal_year",
+                    "health_score",
+                    "sector_rank",
+                    "sector_total",
+                    "altman_z",
+                    "altman_zone",
+                    "piotroski",
+                    "piotroski_interpretation",
+                    "accruals_flag",
+                    "details",
+                    "metadata"
+                  ]
                 },
                 "example": {
                   "id": "us_AAPL",
@@ -391,14 +765,50 @@
                     "name": {
                       "type": "string"
                     },
-                    "ticker": {
+                    "country": {
                       "type": "string"
                     },
-                    "health_score": {
-                      "type": "number"
+                    "ticker": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "sector_sic": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "sector_name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "industry": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "employee_count": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "fiscal_year_end": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "latest_financials": {
-                      "type": "object",
+                      "type": [
+                        "object",
+                        "null"
+                      ],
                       "properties": {
                         "period_end_date": {
                           "type": "string"
@@ -406,16 +816,101 @@
                         "period_type": {
                           "type": "string"
                         },
+                        "fiscal_year": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "fiscal_quarter": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
                         "revenue": {
-                          "type": "number"
+                          "type": [
+                            "number",
+                            "null"
+                          ]
                         },
                         "net_income": {
-                          "type": "number"
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "total_assets": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "total_equity": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "total_debt": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "operating_margin": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "net_margin": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "roe": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "debt_to_equity": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "current_ratio": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
                         }
-                      }
+                      },
+                      "required": [
+                        "period_end_date",
+                        "period_type",
+                        "fiscal_year",
+                        "fiscal_quarter",
+                        "revenue",
+                        "net_income",
+                        "total_assets",
+                        "total_equity",
+                        "total_debt",
+                        "operating_margin",
+                        "net_margin",
+                        "roe",
+                        "debt_to_equity",
+                        "current_ratio"
+                      ]
                     },
                     "ttm": {
-                      "type": "object",
+                      "type": [
+                        "object",
+                        "null"
+                      ],
                       "properties": {
                         "period_end_date": {
                           "type": "string"
@@ -424,21 +919,100 @@
                           "type": "string"
                         },
                         "fiscal_year": {
-                          "type": "number"
+                          "type": [
+                            "number",
+                            "null"
+                          ]
                         },
                         "fiscal_quarter": {
-                          "type": "number"
+                          "type": [
+                            "number",
+                            "null"
+                          ]
                         },
                         "revenue": {
-                          "type": "number"
+                          "type": [
+                            "number",
+                            "null"
+                          ]
                         },
                         "net_income": {
-                          "type": "number"
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "total_assets": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "total_equity": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "total_debt": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "operating_margin": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "net_margin": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "roe": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "debt_to_equity": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "current_ratio": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
                         }
-                      }
+                      },
+                      "required": [
+                        "period_end_date",
+                        "period_type",
+                        "fiscal_year",
+                        "fiscal_quarter",
+                        "revenue",
+                        "net_income",
+                        "total_assets",
+                        "total_equity",
+                        "total_debt",
+                        "operating_margin",
+                        "net_margin",
+                        "roe",
+                        "debt_to_equity",
+                        "current_ratio"
+                      ]
                     },
                     "latest_quarter": {
-                      "type": "object",
+                      "type": [
+                        "object",
+                        "null"
+                      ],
                       "properties": {
                         "period_end_date": {
                           "type": "string"
@@ -447,17 +1021,212 @@
                           "type": "string"
                         },
                         "fiscal_year": {
-                          "type": "number"
+                          "type": [
+                            "number",
+                            "null"
+                          ]
                         },
                         "fiscal_quarter": {
-                          "type": "number"
+                          "type": [
+                            "number",
+                            "null"
+                          ]
                         },
                         "revenue": {
-                          "type": "number"
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "net_income": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "total_assets": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "total_equity": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "total_debt": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "operating_margin": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "net_margin": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "roe": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "debt_to_equity": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "current_ratio": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
                         }
+                      },
+                      "required": [
+                        "period_end_date",
+                        "period_type",
+                        "fiscal_year",
+                        "fiscal_quarter",
+                        "revenue",
+                        "net_income",
+                        "total_assets",
+                        "total_equity",
+                        "total_debt",
+                        "operating_margin",
+                        "net_margin",
+                        "roe",
+                        "debt_to_equity",
+                        "current_ratio"
+                      ]
+                    },
+                    "health_score": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "health_factors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
                       }
+                    },
+                    "metadata": {
+                      "type": "object",
+                      "properties": {
+                        "source": {
+                          "type": "string"
+                        },
+                        "accounting_standard": {
+                          "type": "string"
+                        },
+                        "reporting_currency": {
+                          "type": "string"
+                        },
+                        "reporting_frequency": {
+                          "type": "string",
+                          "enum": [
+                            "annual",
+                            "quarterly",
+                            "ttm",
+                            "mixed",
+                            "unknown"
+                          ]
+                        },
+                        "peer_basis": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "as_of": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "freshness_days": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "is_stale": {
+                          "type": "boolean"
+                        },
+                        "coverage": {
+                          "type": "string"
+                        },
+                        "completeness": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "is_restated": {
+                          "type": "boolean"
+                        },
+                        "is_estimated": {
+                          "type": "boolean"
+                        },
+                        "last_filing_date": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "last_updated": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "source",
+                        "accounting_standard",
+                        "reporting_currency",
+                        "reporting_frequency",
+                        "peer_basis",
+                        "as_of",
+                        "freshness_days",
+                        "is_stale",
+                        "coverage",
+                        "completeness",
+                        "is_restated",
+                        "is_estimated",
+                        "last_filing_date",
+                        "last_updated"
+                      ]
                     }
-                  }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "country",
+                    "ticker",
+                    "sector_sic",
+                    "sector_name",
+                    "industry",
+                    "employee_count",
+                    "fiscal_year_end",
+                    "latest_financials",
+                    "ttm",
+                    "latest_quarter",
+                    "health_score",
+                    "health_factors",
+                    "metadata"
+                  ]
                 },
                 "example": {
                   "id": "us_AAPL",
@@ -587,25 +1356,201 @@
                         "type": "object",
                         "properties": {
                           "period_type": {
-                            "type": "string"
+                            "type": "string",
+                            "enum": [
+                              "annual",
+                              "quarterly",
+                              "ttm"
+                            ]
+                          },
+                          "period_start_date": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "period_end_date": {
                             "type": "string"
                           },
                           "fiscal_year": {
-                            "type": "number"
+                            "type": [
+                              "number",
+                              "null"
+                            ]
                           },
                           "fiscal_quarter": {
-                            "type": "number"
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "filing_type": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "currency": {
+                            "type": "string"
                           },
                           "revenue": {
-                            "type": "number"
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "cost_of_revenue": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "gross_profit": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "operating_income": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
                           },
                           "net_income": {
-                            "type": "number"
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "ebitda": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "total_assets": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "current_assets": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "total_liabilities": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "current_liabilities": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "total_equity": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "total_debt": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "cash_and_equivalents": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "retained_earnings": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "operating_cashflow": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "capex": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "free_cashflow": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "eps_basic": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "eps_diluted": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
                           },
                           "operating_margin": {
-                            "type": "number"
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "net_margin": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "roe": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "roa": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "debt_to_equity": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "current_ratio": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "yoy_revenue_growth": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "is_estimated": {
+                            "type": "boolean"
                           },
                           "derived_fields": {
                             "type": "array",
@@ -613,10 +1558,140 @@
                               "type": "string"
                             }
                           }
-                        }
+                        },
+                        "required": [
+                          "period_type",
+                          "period_start_date",
+                          "period_end_date",
+                          "fiscal_year",
+                          "fiscal_quarter",
+                          "filing_type",
+                          "currency",
+                          "revenue",
+                          "cost_of_revenue",
+                          "gross_profit",
+                          "operating_income",
+                          "net_income",
+                          "ebitda",
+                          "total_assets",
+                          "current_assets",
+                          "total_liabilities",
+                          "current_liabilities",
+                          "total_equity",
+                          "total_debt",
+                          "cash_and_equivalents",
+                          "retained_earnings",
+                          "operating_cashflow",
+                          "capex",
+                          "free_cashflow",
+                          "eps_basic",
+                          "eps_diluted",
+                          "operating_margin",
+                          "net_margin",
+                          "roe",
+                          "roa",
+                          "debt_to_equity",
+                          "current_ratio",
+                          "yoy_revenue_growth",
+                          "is_estimated",
+                          "derived_fields"
+                        ]
                       }
+                    },
+                    "metadata": {
+                      "type": "object",
+                      "properties": {
+                        "source": {
+                          "type": "string"
+                        },
+                        "accounting_standard": {
+                          "type": "string"
+                        },
+                        "reporting_currency": {
+                          "type": "string"
+                        },
+                        "reporting_frequency": {
+                          "type": "string",
+                          "enum": [
+                            "annual",
+                            "quarterly",
+                            "ttm",
+                            "mixed",
+                            "unknown"
+                          ]
+                        },
+                        "peer_basis": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "as_of": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "freshness_days": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "is_stale": {
+                          "type": "boolean"
+                        },
+                        "coverage": {
+                          "type": "string"
+                        },
+                        "completeness": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "is_restated": {
+                          "type": "boolean"
+                        },
+                        "is_estimated": {
+                          "type": "boolean"
+                        },
+                        "last_filing_date": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "last_updated": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "source",
+                        "accounting_standard",
+                        "reporting_currency",
+                        "reporting_frequency",
+                        "peer_basis",
+                        "as_of",
+                        "freshness_days",
+                        "is_stale",
+                        "coverage",
+                        "completeness",
+                        "is_restated",
+                        "is_estimated",
+                        "last_filing_date",
+                        "last_updated"
+                      ]
                     }
-                  }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "periods",
+                    "metadata"
+                  ]
                 },
                 "example": {
                   "id": "us_AAPL",
@@ -717,10 +1792,15 @@
                       "type": "string"
                     },
                     "health_score": {
-                      "type": "number"
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 100
                     },
                     "components_used": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "factors": {
                       "type": "array",
@@ -728,13 +1808,173 @@
                         "type": "string"
                       }
                     },
+                    "ratios": {
+                      "type": "object",
+                      "properties": {
+                        "operating_margin": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "net_margin": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "roe": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "roa": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "debt_to_equity": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "current_ratio": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "yoy_revenue_growth": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "operating_margin",
+                        "net_margin",
+                        "roe",
+                        "roa",
+                        "debt_to_equity",
+                        "current_ratio",
+                        "yoy_revenue_growth"
+                      ]
+                    },
                     "sector_rank": {
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "sector_total": {
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "metadata": {
+                      "type": "object",
+                      "properties": {
+                        "source": {
+                          "type": "string"
+                        },
+                        "accounting_standard": {
+                          "type": "string"
+                        },
+                        "reporting_currency": {
+                          "type": "string"
+                        },
+                        "reporting_frequency": {
+                          "type": "string",
+                          "enum": [
+                            "annual",
+                            "quarterly",
+                            "ttm",
+                            "mixed",
+                            "unknown"
+                          ]
+                        },
+                        "peer_basis": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "as_of": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "freshness_days": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "is_stale": {
+                          "type": "boolean"
+                        },
+                        "coverage": {
+                          "type": "string"
+                        },
+                        "completeness": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "is_restated": {
+                          "type": "boolean"
+                        },
+                        "is_estimated": {
+                          "type": "boolean"
+                        },
+                        "last_filing_date": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "last_updated": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "source",
+                        "accounting_standard",
+                        "reporting_currency",
+                        "reporting_frequency",
+                        "peer_basis",
+                        "as_of",
+                        "freshness_days",
+                        "is_stale",
+                        "coverage",
+                        "completeness",
+                        "is_restated",
+                        "is_estimated",
+                        "last_filing_date",
+                        "last_updated"
+                      ]
                     }
-                  }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "health_score",
+                    "components_used",
+                    "factors",
+                    "ratios",
+                    "sector_rank",
+                    "sector_total",
+                    "metadata"
+                  ]
                 },
                 "example": {
                   "id": "us_AAPL",
@@ -827,6 +2067,18 @@
                     "name": {
                       "type": "string"
                     },
+                    "sector_sic": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "sector_name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "peers": {
                       "type": "array",
                       "items": {
@@ -839,18 +2091,157 @@
                             "type": "string"
                           },
                           "ticker": {
-                            "type": "string"
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "period_type": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "period_end_date": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "revenue": {
-                            "type": "number"
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "net_margin": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
                           },
                           "health_score": {
-                            "type": "number"
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "roe": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
                           }
-                        }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "ticker",
+                          "period_type",
+                          "period_end_date",
+                          "revenue",
+                          "net_margin",
+                          "health_score",
+                          "roe"
+                        ]
                       }
+                    },
+                    "metadata": {
+                      "type": "object",
+                      "properties": {
+                        "source": {
+                          "type": "string"
+                        },
+                        "accounting_standard": {
+                          "type": "string"
+                        },
+                        "reporting_currency": {
+                          "type": "string"
+                        },
+                        "reporting_frequency": {
+                          "type": "string",
+                          "enum": [
+                            "annual",
+                            "quarterly",
+                            "ttm",
+                            "mixed",
+                            "unknown"
+                          ]
+                        },
+                        "peer_basis": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "as_of": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "freshness_days": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "is_stale": {
+                          "type": "boolean"
+                        },
+                        "coverage": {
+                          "type": "string"
+                        },
+                        "completeness": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "is_restated": {
+                          "type": "boolean"
+                        },
+                        "is_estimated": {
+                          "type": "boolean"
+                        },
+                        "last_filing_date": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "last_updated": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "source",
+                        "accounting_standard",
+                        "reporting_currency",
+                        "reporting_frequency",
+                        "peer_basis",
+                        "as_of",
+                        "freshness_days",
+                        "is_stale",
+                        "coverage",
+                        "completeness",
+                        "is_restated",
+                        "is_estimated",
+                        "last_filing_date",
+                        "last_updated"
+                      ]
                     }
-                  }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "sector_sic",
+                    "sector_name",
+                    "peers",
+                    "metadata"
+                  ]
                 },
                 "example": {
                   "id": "us_AAPL",
@@ -956,18 +2347,152 @@
                             "type": "string"
                           },
                           "anomaly_type": {
-                            "type": "string"
+                            "type": "string",
+                            "enum": [
+                              "spike",
+                              "drop",
+                              "threshold_breach"
+                            ]
                           },
                           "severity": {
-                            "type": "string"
+                            "type": "string",
+                            "enum": [
+                              "low",
+                              "medium",
+                              "high"
+                            ]
+                          },
+                          "previous_value": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "current_value": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
                           },
                           "change_pct": {
-                            "type": "number"
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "period_end_date": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
-                        }
+                        },
+                        "required": [
+                          "metric",
+                          "anomaly_type",
+                          "severity",
+                          "previous_value",
+                          "current_value",
+                          "change_pct",
+                          "period_end_date"
+                        ]
                       }
+                    },
+                    "metadata": {
+                      "type": "object",
+                      "properties": {
+                        "source": {
+                          "type": "string"
+                        },
+                        "accounting_standard": {
+                          "type": "string"
+                        },
+                        "reporting_currency": {
+                          "type": "string"
+                        },
+                        "reporting_frequency": {
+                          "type": "string",
+                          "enum": [
+                            "annual",
+                            "quarterly",
+                            "ttm",
+                            "mixed",
+                            "unknown"
+                          ]
+                        },
+                        "peer_basis": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "as_of": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "freshness_days": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "is_stale": {
+                          "type": "boolean"
+                        },
+                        "coverage": {
+                          "type": "string"
+                        },
+                        "completeness": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "is_restated": {
+                          "type": "boolean"
+                        },
+                        "is_estimated": {
+                          "type": "boolean"
+                        },
+                        "last_filing_date": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "last_updated": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "source",
+                        "accounting_standard",
+                        "reporting_currency",
+                        "reporting_frequency",
+                        "peer_basis",
+                        "as_of",
+                        "freshness_days",
+                        "is_stale",
+                        "coverage",
+                        "completeness",
+                        "is_restated",
+                        "is_estimated",
+                        "last_filing_date",
+                        "last_updated"
+                      ]
                     }
-                  }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "count",
+                    "anomalies",
+                    "metadata"
+                  ]
                 },
                 "example": {
                   "id": "us_AAPL",
@@ -1061,69 +2586,270 @@
                     "name": {
                       "type": "string"
                     },
+                    "sector_sic": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "applicable": {
                       "type": "boolean"
                     },
+                    "reason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "fiscal_year": {
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "period_end_date": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "piotroski": {
-                      "type": "object",
+                      "type": [
+                        "object",
+                        "null"
+                      ],
                       "properties": {
                         "score": {
-                          "type": "number"
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9
                         },
                         "max": {
-                          "type": "number"
+                          "const": 9
                         },
                         "criteria_available": {
-                          "type": "number"
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9
                         },
                         "interpretation": {
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "enum": [
+                            "strong",
+                            "neutral",
+                            "weak",
+                            null
+                          ]
                         },
                         "criteria": {
                           "type": "object",
-                          "properties": {
-                            "positive_roa": {
-                              "type": "boolean"
-                            },
-                            "positive_cfo": {
-                              "type": "boolean"
-                            },
-                            "roa_improving": {
-                              "type": "boolean"
-                            }
+                          "additionalProperties": {
+                            "type": [
+                              "boolean",
+                              "null"
+                            ]
                           }
+                        },
+                        "asset_basis": {
+                          "type": "string",
+                          "enum": [
+                            "opening",
+                            "closing"
+                          ]
                         }
-                      }
+                      },
+                      "required": [
+                        "score",
+                        "max",
+                        "criteria_available",
+                        "interpretation",
+                        "criteria",
+                        "asset_basis"
+                      ]
                     },
                     "altman_z": {
-                      "type": "object",
+                      "type": [
+                        "object",
+                        "null"
+                      ],
                       "properties": {
                         "score": {
                           "type": "number"
                         },
                         "zone": {
+                          "type": "string",
+                          "enum": [
+                            "safe",
+                            "grey",
+                            "distress"
+                          ]
+                        },
+                        "model": {
                           "type": "string"
                         },
+                        "components": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "number"
+                          }
+                        },
                         "caveats": {
-                          "type": "array"
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
                         }
-                      }
+                      },
+                      "required": [
+                        "score",
+                        "zone",
+                        "model",
+                        "components",
+                        "caveats"
+                      ]
                     },
                     "accruals": {
-                      "type": "object",
+                      "type": [
+                        "object",
+                        "null"
+                      ],
                       "properties": {
                         "ratio": {
                           "type": "number"
                         },
                         "flag": {
+                          "type": "string",
+                          "enum": [
+                            "cash_backed",
+                            "moderate",
+                            "high_accruals"
+                          ]
+                        },
+                        "asset_basis": {
+                          "type": "string",
+                          "enum": [
+                            "average",
+                            "closing"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "ratio",
+                        "flag",
+                        "asset_basis"
+                      ]
+                    },
+                    "unavailable": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    },
+                    "metadata": {
+                      "type": "object",
+                      "properties": {
+                        "source": {
+                          "type": "string"
+                        },
+                        "accounting_standard": {
+                          "type": "string"
+                        },
+                        "reporting_currency": {
+                          "type": "string"
+                        },
+                        "reporting_frequency": {
+                          "type": "string",
+                          "enum": [
+                            "annual",
+                            "quarterly",
+                            "ttm",
+                            "mixed",
+                            "unknown"
+                          ]
+                        },
+                        "peer_basis": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "as_of": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "freshness_days": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "is_stale": {
+                          "type": "boolean"
+                        },
+                        "coverage": {
+                          "type": "string"
+                        },
+                        "completeness": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "is_restated": {
+                          "type": "boolean"
+                        },
+                        "is_estimated": {
+                          "type": "boolean"
+                        },
+                        "last_filing_date": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "last_updated": {
                           "type": "string"
                         }
-                      }
+                      },
+                      "required": [
+                        "source",
+                        "accounting_standard",
+                        "reporting_currency",
+                        "reporting_frequency",
+                        "peer_basis",
+                        "as_of",
+                        "freshness_days",
+                        "is_stale",
+                        "coverage",
+                        "completeness",
+                        "is_restated",
+                        "is_estimated",
+                        "last_filing_date",
+                        "last_updated"
+                      ]
                     }
-                  }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "sector_sic",
+                    "applicable",
+                    "reason",
+                    "fiscal_year",
+                    "period_end_date",
+                    "piotroski",
+                    "altman_z",
+                    "accruals",
+                    "unavailable",
+                    "metadata"
+                  ]
                 },
                 "example": {
                   "id": "us_AAPL",
@@ -1199,7 +2925,7 @@
     "/company/{id}/brief": {
       "get": {
         "operationId": "getCompanyBrief",
-        "description": "Everything on one company in one call, for less than the separate routes: reference-period financials (TTM when available), health score and sector rank, Piotroski / Altman / accruals headline, top anomalies, LLM summary when enabled. Use for the full picture of one company. Source: SEC EDGAR XBRL filings of the S&P 500 companies, refreshed daily; coverage: GET /coverage (free). Unknown company: free 404, no payment asked.",
+        "description": "Everything on one company in one call, for less than the separate routes: reference-period financials (TTM when available), health score and sector rank, Piotroski / Altman / accruals headline, top anomalies. Use for the full picture of one company. Source: SEC EDGAR XBRL filings of the S&P 500 companies, refreshed daily; coverage: GET /coverage (free). Unknown company: free 404, no payment asked.",
         "parameters": [
           {
             "name": "id",
@@ -1231,91 +2957,310 @@
                       "type": "string"
                     },
                     "ticker": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "sector_sic": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "sector_name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "fiscal_year_end": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "financials": {
-                      "type": "object",
+                      "type": [
+                        "object",
+                        "null"
+                      ],
                       "properties": {
                         "period_type": {
                           "type": "string"
                         },
                         "period_end_date": {
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "fiscal_year": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "fiscal_quarter": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
                         },
                         "revenue": {
-                          "type": "number"
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "operating_income": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
                         },
                         "net_income": {
-                          "type": "number"
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "free_cashflow": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "total_assets": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "total_equity": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "total_debt": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "cash_and_equivalents": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
                         },
                         "operating_margin": {
-                          "type": "number"
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "net_margin": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
                         },
                         "roe": {
-                          "type": "number"
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "debt_to_equity": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "current_ratio": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "yoy_revenue_growth": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
                         }
-                      }
+                      },
+                      "required": [
+                        "period_type",
+                        "period_end_date",
+                        "fiscal_year",
+                        "fiscal_quarter",
+                        "revenue",
+                        "operating_income",
+                        "net_income",
+                        "free_cashflow",
+                        "total_assets",
+                        "total_equity",
+                        "total_debt",
+                        "cash_and_equivalents",
+                        "operating_margin",
+                        "net_margin",
+                        "roe",
+                        "debt_to_equity",
+                        "current_ratio",
+                        "yoy_revenue_growth"
+                      ]
                     },
                     "health": {
-                      "type": "object",
+                      "type": [
+                        "object",
+                        "null"
+                      ],
                       "properties": {
                         "score": {
                           "type": "number"
                         },
                         "components_used": {
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "factors": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
                         },
                         "sector_rank": {
-                          "type": "number"
+                          "type": [
+                            "number",
+                            "null"
+                          ]
                         },
                         "sector_total": {
-                          "type": "number"
+                          "type": [
+                            "number",
+                            "null"
+                          ]
                         }
-                      }
+                      },
+                      "required": [
+                        "score",
+                        "components_used",
+                        "factors",
+                        "sector_rank",
+                        "sector_total"
+                      ]
                     },
                     "signals": {
-                      "type": "object",
+                      "type": [
+                        "object",
+                        "null"
+                      ],
                       "properties": {
+                        "fiscal_year": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
                         "piotroski": {
-                          "type": "object",
+                          "type": [
+                            "object",
+                            "null"
+                          ],
                           "properties": {
                             "score": {
                               "type": "number"
                             },
                             "criteria_available": {
-                              "type": "number"
+                              "type": [
+                                "number",
+                                "null"
+                              ]
                             },
                             "interpretation": {
-                              "type": "string"
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "enum": [
+                                "strong",
+                                "neutral",
+                                "weak",
+                                null
+                              ]
                             }
-                          }
+                          },
+                          "required": [
+                            "score",
+                            "criteria_available",
+                            "interpretation"
+                          ]
                         },
                         "altman_z": {
-                          "type": "object",
+                          "type": [
+                            "object",
+                            "null"
+                          ],
                           "properties": {
                             "score": {
                               "type": "number"
                             },
                             "zone": {
-                              "type": "string"
+                              "type": "string",
+                              "enum": [
+                                "safe",
+                                "grey",
+                                "distress"
+                              ]
                             },
                             "caveats": {
-                              "type": "array"
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
                             }
-                          }
+                          },
+                          "required": [
+                            "score",
+                            "zone",
+                            "caveats"
+                          ]
                         },
                         "accruals": {
-                          "type": "object",
+                          "type": [
+                            "object",
+                            "null"
+                          ],
                           "properties": {
                             "ratio": {
                               "type": "number"
                             },
                             "flag": {
-                              "type": "string"
+                              "type": "string",
+                              "enum": [
+                                "cash_backed",
+                                "moderate",
+                                "high_accruals"
+                              ]
                             }
-                          }
+                          },
+                          "required": [
+                            "ratio",
+                            "flag"
+                          ]
                         }
-                      }
+                      },
+                      "required": [
+                        "fiscal_year",
+                        "piotroski",
+                        "altman_z",
+                        "accruals"
+                      ]
                     },
                     "anomalies": {
                       "type": "object",
@@ -1331,23 +3276,148 @@
                               "metric": {
                                 "type": "string"
                               },
+                              "anomaly_type": {
+                                "type": "string"
+                              },
                               "severity": {
                                 "type": "string"
+                              },
+                              "change_pct": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "period_end_date": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
                               }
-                            }
+                            },
+                            "required": [
+                              "metric",
+                              "anomaly_type",
+                              "severity",
+                              "change_pct",
+                              "period_end_date"
+                            ]
                           }
                         }
-                      }
+                      },
+                      "required": [
+                        "count",
+                        "top"
+                      ]
                     },
                     "unavailable": {
                       "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    },
+                    "metadata": {
+                      "type": "object",
                       "properties": {
-                        "summary": {
+                        "source": {
+                          "type": "string"
+                        },
+                        "accounting_standard": {
+                          "type": "string"
+                        },
+                        "reporting_currency": {
+                          "type": "string"
+                        },
+                        "reporting_frequency": {
+                          "type": "string",
+                          "enum": [
+                            "annual",
+                            "quarterly",
+                            "ttm",
+                            "mixed",
+                            "unknown"
+                          ]
+                        },
+                        "peer_basis": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "as_of": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "freshness_days": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "is_stale": {
+                          "type": "boolean"
+                        },
+                        "coverage": {
+                          "type": "string"
+                        },
+                        "completeness": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "is_restated": {
+                          "type": "boolean"
+                        },
+                        "is_estimated": {
+                          "type": "boolean"
+                        },
+                        "last_filing_date": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "last_updated": {
                           "type": "string"
                         }
-                      }
+                      },
+                      "required": [
+                        "source",
+                        "accounting_standard",
+                        "reporting_currency",
+                        "reporting_frequency",
+                        "peer_basis",
+                        "as_of",
+                        "freshness_days",
+                        "is_stale",
+                        "coverage",
+                        "completeness",
+                        "is_restated",
+                        "is_estimated",
+                        "last_filing_date",
+                        "last_updated"
+                      ]
                     }
-                  }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "ticker",
+                    "sector_sic",
+                    "sector_name",
+                    "fiscal_year_end",
+                    "financials",
+                    "health",
+                    "signals",
+                    "anomalies",
+                    "unavailable",
+                    "metadata"
+                  ]
                 },
                 "example": {
                   "id": "us_AAPL",
@@ -1392,9 +3462,7 @@
                       }
                     ]
                   },
-                  "unavailable": {
-                    "summary": "feature_disabled"
-                  }
+                  "unavailable": {}
                 }
               }
             }
@@ -1477,48 +3545,239 @@
                           "id": {
                             "type": "string"
                           },
-                          "ticker": {
+                          "name": {
                             "type": "string"
+                          },
+                          "ticker": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "sector_sic": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "period_type": {
-                            "type": "string"
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "period_end_date": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "revenue": {
-                            "type": "number"
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "net_income": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
                           },
                           "operating_margin": {
-                            "type": "number"
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "net_margin": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "roe": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "debt_to_equity": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "current_ratio": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "yoy_revenue_growth": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
                           },
                           "health_score": {
-                            "type": "number"
+                            "type": [
+                              "number",
+                              "null"
+                            ]
                           },
                           "piotroski": {
-                            "type": "number"
+                            "type": [
+                              "number",
+                              "null"
+                            ]
                           },
                           "altman_zone": {
-                            "type": "string"
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "accruals_flag": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "signals_applicable": {
+                            "type": "boolean"
                           }
-                        }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "ticker",
+                          "sector_sic",
+                          "period_type",
+                          "period_end_date",
+                          "revenue",
+                          "net_income",
+                          "operating_margin",
+                          "net_margin",
+                          "roe",
+                          "debt_to_equity",
+                          "current_ratio",
+                          "yoy_revenue_growth",
+                          "health_score",
+                          "piotroski",
+                          "altman_zone",
+                          "accruals_flag",
+                          "signals_applicable"
+                        ]
                       }
                     },
                     "leaders": {
                       "type": "object",
-                      "properties": {
-                        "revenue": {
-                          "type": "string"
-                        },
-                        "operating_margin": {
-                          "type": "string"
-                        },
-                        "health_score": {
-                          "type": "string"
-                        }
+                      "additionalProperties": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
                       }
                     },
                     "bases_aligned": {
                       "type": "boolean"
+                    },
+                    "metadata": {
+                      "type": "object",
+                      "properties": {
+                        "source": {
+                          "type": "string"
+                        },
+                        "accounting_standard": {
+                          "type": "string"
+                        },
+                        "reporting_currency": {
+                          "type": "string"
+                        },
+                        "reporting_frequency": {
+                          "type": "string",
+                          "enum": [
+                            "annual",
+                            "quarterly",
+                            "ttm",
+                            "mixed",
+                            "unknown"
+                          ]
+                        },
+                        "peer_basis": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "as_of": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "freshness_days": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "is_stale": {
+                          "type": "boolean"
+                        },
+                        "coverage": {
+                          "type": "string"
+                        },
+                        "completeness": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "is_restated": {
+                          "type": "boolean"
+                        },
+                        "is_estimated": {
+                          "type": "boolean"
+                        },
+                        "last_filing_date": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "last_updated": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "source",
+                        "accounting_standard",
+                        "reporting_currency",
+                        "reporting_frequency",
+                        "peer_basis",
+                        "as_of",
+                        "freshness_days",
+                        "is_stale",
+                        "coverage",
+                        "completeness",
+                        "is_restated",
+                        "is_estimated",
+                        "last_filing_date",
+                        "last_updated"
+                      ]
                     }
-                  }
+                  },
+                  "required": [
+                    "count",
+                    "companies",
+                    "leaders",
+                    "bases_aligned",
+                    "metadata"
+                  ]
                 },
                 "example": {
                   "count": 2,
@@ -1640,6 +3899,7 @@
             "name": "min_severity",
             "in": "query",
             "required": false,
+            "description": "Only events at least this severe, from info up to critical (default info: all)",
             "schema": {
               "type": "string",
               "enum": [
@@ -1648,7 +3908,8 @@
                 "medium",
                 "high",
                 "critical"
-              ]
+              ],
+              "description": "Only events at least this severe, from info up to critical (default info: all)"
             },
             "example": "medium"
           },
@@ -1656,10 +3917,12 @@
             "name": "limit",
             "in": "query",
             "required": false,
+            "description": "Maximum number of events, newest first",
             "schema": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 200
+              "maximum": 200,
+              "description": "Maximum number of events, newest first"
             }
           }
         ],
@@ -1698,10 +3961,16 @@
                             "type": "string"
                           },
                           "acceptance_datetime": {
-                            "type": "string"
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "report_date": {
-                            "type": "string"
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "items": {
                             "type": "array",
@@ -1714,7 +3983,11 @@
                                 "label": {
                                   "type": "string"
                                 }
-                              }
+                              },
+                              "required": [
+                                "code",
+                                "label"
+                              ]
                             }
                           },
                           "event_types": {
@@ -1724,21 +3997,164 @@
                             }
                           },
                           "severity": {
-                            "type": "string"
+                            "type": "string",
+                            "enum": [
+                              "info",
+                              "low",
+                              "medium",
+                              "high",
+                              "critical"
+                            ]
                           },
                           "is_amendment": {
                             "type": "boolean"
                           },
                           "url": {
-                            "type": "string"
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "company": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "ticker": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "ticker"
+                            ]
                           }
-                        }
+                        },
+                        "required": [
+                          "accession_number",
+                          "form",
+                          "filing_date",
+                          "acceptance_datetime",
+                          "report_date",
+                          "items",
+                          "event_types",
+                          "severity",
+                          "is_amendment",
+                          "url"
+                        ]
                       }
                     },
                     "refreshed_at": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "metadata": {
+                      "type": "object",
+                      "properties": {
+                        "source": {
+                          "type": "string"
+                        },
+                        "accounting_standard": {
+                          "type": "string"
+                        },
+                        "reporting_currency": {
+                          "type": "string"
+                        },
+                        "reporting_frequency": {
+                          "type": "string",
+                          "enum": [
+                            "annual",
+                            "quarterly",
+                            "ttm",
+                            "mixed",
+                            "unknown"
+                          ]
+                        },
+                        "peer_basis": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "as_of": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "freshness_days": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "is_stale": {
+                          "type": "boolean"
+                        },
+                        "coverage": {
+                          "type": "string"
+                        },
+                        "completeness": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "is_restated": {
+                          "type": "boolean"
+                        },
+                        "is_estimated": {
+                          "type": "boolean"
+                        },
+                        "last_filing_date": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "last_updated": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "source",
+                        "accounting_standard",
+                        "reporting_currency",
+                        "reporting_frequency",
+                        "peer_basis",
+                        "as_of",
+                        "freshness_days",
+                        "is_stale",
+                        "coverage",
+                        "completeness",
+                        "is_restated",
+                        "is_estimated",
+                        "last_filing_date",
+                        "last_updated"
+                      ]
                     }
-                  }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "since",
+                    "count",
+                    "events",
+                    "refreshed_at",
+                    "metadata"
+                  ]
                 },
                 "example": {
                   "id": "us_AAPL",
@@ -1841,6 +4257,7 @@
             "name": "min_severity",
             "in": "query",
             "required": false,
+            "description": "Only events at least this severe, from info up to critical (default info: all)",
             "schema": {
               "type": "string",
               "enum": [
@@ -1849,7 +4266,8 @@
                 "medium",
                 "high",
                 "critical"
-              ]
+              ],
+              "description": "Only events at least this severe, from info up to critical (default info: all)"
             },
             "example": "high"
           },
@@ -1857,10 +4275,12 @@
             "name": "limit",
             "in": "query",
             "required": false,
+            "description": "Maximum number of events, newest first",
             "schema": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 500
+              "maximum": 500,
+              "description": "Maximum number of events, newest first"
             }
           }
         ],
@@ -1893,10 +4313,16 @@
                             "type": "string"
                           },
                           "acceptance_datetime": {
-                            "type": "string"
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "report_date": {
-                            "type": "string"
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "items": {
                             "type": "array",
@@ -1909,7 +4335,11 @@
                                 "label": {
                                   "type": "string"
                                 }
-                              }
+                              },
+                              "required": [
+                                "code",
+                                "label"
+                              ]
                             }
                           },
                           "event_types": {
@@ -1919,13 +4349,23 @@
                             }
                           },
                           "severity": {
-                            "type": "string"
+                            "type": "string",
+                            "enum": [
+                              "info",
+                              "low",
+                              "medium",
+                              "high",
+                              "critical"
+                            ]
                           },
                           "is_amendment": {
                             "type": "boolean"
                           },
                           "url": {
-                            "type": "string"
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "company": {
                             "type": "object",
@@ -1937,17 +4377,134 @@
                                 "type": "string"
                               },
                               "ticker": {
-                                "type": "string"
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
                               }
-                            }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "ticker"
+                            ]
                           }
-                        }
+                        },
+                        "required": [
+                          "accession_number",
+                          "form",
+                          "filing_date",
+                          "acceptance_datetime",
+                          "report_date",
+                          "items",
+                          "event_types",
+                          "severity",
+                          "is_amendment",
+                          "url"
+                        ]
                       }
                     },
                     "refreshed_at": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "metadata": {
+                      "type": "object",
+                      "properties": {
+                        "source": {
+                          "type": "string"
+                        },
+                        "accounting_standard": {
+                          "type": "string"
+                        },
+                        "reporting_currency": {
+                          "type": "string"
+                        },
+                        "reporting_frequency": {
+                          "type": "string",
+                          "enum": [
+                            "annual",
+                            "quarterly",
+                            "ttm",
+                            "mixed",
+                            "unknown"
+                          ]
+                        },
+                        "peer_basis": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "as_of": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "freshness_days": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "is_stale": {
+                          "type": "boolean"
+                        },
+                        "coverage": {
+                          "type": "string"
+                        },
+                        "completeness": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "is_restated": {
+                          "type": "boolean"
+                        },
+                        "is_estimated": {
+                          "type": "boolean"
+                        },
+                        "last_filing_date": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "last_updated": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "source",
+                        "accounting_standard",
+                        "reporting_currency",
+                        "reporting_frequency",
+                        "peer_basis",
+                        "as_of",
+                        "freshness_days",
+                        "is_stale",
+                        "coverage",
+                        "completeness",
+                        "is_restated",
+                        "is_estimated",
+                        "last_filing_date",
+                        "last_updated"
+                      ]
                     }
-                  }
+                  },
+                  "required": [
+                    "since",
+                    "count",
+                    "events",
+                    "refreshed_at",
+                    "metadata"
+                  ]
                 },
                 "example": {
                   "since": "2026-11-20",
@@ -2047,6 +4604,7 @@
             "name": "metric",
             "in": "query",
             "required": false,
+            "description": "Ranking criterion, highest first (default health_score)",
             "schema": {
               "type": "string",
               "enum": [
@@ -2054,7 +4612,8 @@
                 "health_score",
                 "net_margin",
                 "roe"
-              ]
+              ],
+              "description": "Ranking criterion, highest first (default health_score)"
             },
             "example": "health_score"
           },
@@ -2062,10 +4621,12 @@
             "name": "limit",
             "in": "query",
             "required": false,
+            "description": "Number of companies returned (default 20)",
             "schema": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 100
+              "maximum": 100,
+              "description": "Number of companies returned (default 20)"
             },
             "example": 20
           },
@@ -2073,8 +4634,10 @@
             "name": "country",
             "in": "query",
             "required": false,
+            "description": "Only companies of this country, ISO code (e.g. US)",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "description": "Only companies of this country, ISO code (e.g. US)"
             }
           }
         ],
@@ -2088,6 +4651,12 @@
                   "properties": {
                     "sector_sic": {
                       "type": "string"
+                    },
+                    "sector_name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "metric": {
                       "type": "string"
@@ -2109,13 +4678,40 @@
                           "name": {
                             "type": "string"
                           },
+                          "ticker": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "country": {
+                            "type": "string"
+                          },
                           "metric_value": {
-                            "type": "number"
+                            "type": [
+                              "number",
+                              "null"
+                            ]
                           }
-                        }
+                        },
+                        "required": [
+                          "rank",
+                          "id",
+                          "name",
+                          "ticker",
+                          "country",
+                          "metric_value"
+                        ]
                       }
                     }
-                  }
+                  },
+                  "required": [
+                    "sector_sic",
+                    "sector_name",
+                    "metric",
+                    "total_companies",
+                    "companies"
+                  ]
                 },
                 "example": {
                   "sector_sic": "3571",
@@ -2190,36 +4786,47 @@
                     "type": "object",
                     "properties": {
                       "country": {
-                        "type": "string"
+                        "type": "string",
+                        "description": "ISO country code (e.g. US)"
                       },
                       "sector_sic": {
-                        "type": "string"
+                        "type": "string",
+                        "description": "SIC sector code (e.g. 3571; codes: GET /coverage, free)"
                       },
                       "revenue_min": {
-                        "type": "number"
+                        "type": "number",
+                        "description": "Minimum revenue in US dollars (e.g. 1000000000 = $1B)"
                       },
                       "revenue_max": {
-                        "type": "number"
+                        "type": "number",
+                        "description": "Maximum revenue in US dollars"
                       },
                       "operating_margin_min": {
-                        "type": "number"
+                        "type": "number",
+                        "description": "Minimum operating margin, as a fraction (0.2 = 20%)"
                       },
                       "net_margin_min": {
-                        "type": "number"
+                        "type": "number",
+                        "description": "Minimum net margin, as a fraction (0.1 = 10%)"
                       },
                       "health_score_min": {
-                        "type": "number"
+                        "type": "number",
+                        "description": "Minimum health score, 0 to 100"
                       },
                       "debt_to_equity_max": {
-                        "type": "number"
+                        "type": "number",
+                        "description": "Maximum total debt / equity (e.g. 1.5)"
                       },
                       "current_ratio_min": {
-                        "type": "number"
+                        "type": "number",
+                        "description": "Minimum current assets / current liabilities (e.g. 1.2)"
                       },
                       "roe_min": {
-                        "type": "number"
+                        "type": "number",
+                        "description": "Minimum return on equity, as a fraction (0.15 = 15%)"
                       }
-                    }
+                    },
+                    "description": "Criteria, all optional and combined with AND (none: every company)"
                   },
                   "sort_by": {
                     "type": "string",
@@ -2231,23 +4838,27 @@
                       "net_margin",
                       "roe",
                       "name"
-                    ]
+                    ],
+                    "description": "Sort key (default health_score); companies without a value come last"
                   },
                   "sort_order": {
                     "type": "string",
                     "enum": [
                       "asc",
                       "desc"
-                    ]
+                    ],
+                    "description": "Sort direction (default desc)"
                   },
                   "limit": {
                     "type": "integer",
                     "minimum": 1,
-                    "maximum": 100
+                    "maximum": 100,
+                    "description": "Page size (default 20)"
                   },
                   "offset": {
                     "type": "integer",
-                    "minimum": 0
+                    "minimum": 0,
+                    "description": "Results to skip, for the next page (default 0)"
                   }
                 }
               },
@@ -2283,13 +4894,106 @@
                           "name": {
                             "type": "string"
                           },
+                          "ticker": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "country": {
+                            "type": "string"
+                          },
+                          "sector_sic": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "sector_name": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "period_type": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "period_end_date": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "revenue": {
-                            "type": "number"
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "net_income": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "operating_margin": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "net_margin": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "roe": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "debt_to_equity": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "current_ratio": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
                           },
                           "health_score": {
-                            "type": "number"
+                            "type": [
+                              "number",
+                              "null"
+                            ]
                           }
-                        }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "ticker",
+                          "country",
+                          "sector_sic",
+                          "sector_name",
+                          "period_type",
+                          "period_end_date",
+                          "revenue",
+                          "net_income",
+                          "operating_margin",
+                          "net_margin",
+                          "roe",
+                          "debt_to_equity",
+                          "current_ratio",
+                          "health_score"
+                        ]
                       }
                     },
                     "count": {
@@ -2297,8 +5001,78 @@
                     },
                     "total": {
                       "type": "number"
+                    },
+                    "limit": {
+                      "type": "number"
+                    },
+                    "offset": {
+                      "type": "number"
+                    },
+                    "filters": {
+                      "type": "object",
+                      "properties": {
+                        "country": {
+                          "type": "string"
+                        },
+                        "sector_sic": {
+                          "type": "string"
+                        },
+                        "revenue_min": {
+                          "type": "number"
+                        },
+                        "revenue_max": {
+                          "type": "number"
+                        },
+                        "operating_margin_min": {
+                          "type": "number"
+                        },
+                        "net_margin_min": {
+                          "type": "number"
+                        },
+                        "health_score_min": {
+                          "type": "number"
+                        },
+                        "debt_to_equity_max": {
+                          "type": "number"
+                        },
+                        "current_ratio_min": {
+                          "type": "number"
+                        },
+                        "roe_min": {
+                          "type": "number"
+                        }
+                      }
+                    },
+                    "sort_by": {
+                      "type": "string",
+                      "enum": [
+                        "revenue",
+                        "net_income",
+                        "health_score",
+                        "operating_margin",
+                        "net_margin",
+                        "roe",
+                        "name"
+                      ]
+                    },
+                    "sort_order": {
+                      "type": "string",
+                      "enum": [
+                        "asc",
+                        "desc"
+                      ]
                     }
-                  }
+                  },
+                  "required": [
+                    "results",
+                    "count",
+                    "total",
+                    "limit",
+                    "offset",
+                    "filters",
+                    "sort_by",
+                    "sort_order"
+                  ]
                 },
                 "example": {
                   "results": [
@@ -2355,6 +5129,299 @@
           "tool": "findata_screen"
         }
       }
+    },
+    "/crypto/treasuries": {
+      "get": {
+        "operationId": "getCryptoTreasuries",
+        "description": "League table of crypto-treasury companies for one asset (BTC or ETH): units held for own account, cost and fair value as reported, period end, the 10-Q/10-K they come from (accession number, link), 8-Ks filed since. Use to compare disclosed holdings; issuers covered and open assets: GET /crypto/universe (free). Source: SEC EDGAR XBRL of the issuers' periodic reports; no market price; as of each period end, not current holdings. Unknown or not open asset: free 400, no payment asked.",
+        "parameters": [
+          {
+            "name": "asset",
+            "in": "query",
+            "required": true,
+            "description": "Asset (open assets: GET /crypto/universe)",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "BTC",
+                "ETH"
+              ],
+              "description": "Asset (open assets: GET /crypto/universe)"
+            },
+            "example": "BTC"
+          },
+          {
+            "name": "company_type",
+            "in": "query",
+            "required": false,
+            "description": "Only issuers of this type (default: all)",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "treasury_strategy",
+                "miner",
+                "exchange_broker",
+                "other_operating"
+              ],
+              "description": "Only issuers of this type (default: all)"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Number of issuers, largest holdings first (default 50)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "description": "Number of issuers, largest holdings first (default 50)"
+            },
+            "example": 20
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "asset": {
+                      "type": "string",
+                      "enum": [
+                        "BTC",
+                        "ETH"
+                      ]
+                    },
+                    "count": {
+                      "type": "number"
+                    },
+                    "positions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "ticker": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "company_type": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "treasury_strategy",
+                              "miner",
+                              "exchange_broker",
+                              "other_operating",
+                              null
+                            ]
+                          },
+                          "units": {
+                            "type": "number"
+                          },
+                          "cost_usd": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "fair_value_usd": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "period_end": {
+                            "type": "string"
+                          },
+                          "checked": {
+                            "type": "boolean"
+                          },
+                          "receivable_units_excluded": {
+                            "type": "boolean"
+                          },
+                          "disclosure_basis": {
+                            "const": "periodic_report"
+                          },
+                          "source": {
+                            "type": "object",
+                            "properties": {
+                              "accn": {
+                                "type": "string"
+                              },
+                              "form": {
+                                "type": "string"
+                              },
+                              "filed_date": {
+                                "type": "string"
+                              },
+                              "url": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "accn",
+                              "form",
+                              "filed_date",
+                              "url"
+                            ]
+                          },
+                          "later_8k": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "accn": {
+                                  "type": "string"
+                                },
+                                "filed_date": {
+                                  "type": "string"
+                                },
+                                "url": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "accn",
+                                "filed_date",
+                                "url"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "ticker",
+                          "name",
+                          "company_type",
+                          "units",
+                          "cost_usd",
+                          "fair_value_usd",
+                          "period_end",
+                          "checked",
+                          "receivable_units_excluded",
+                          "disclosure_basis",
+                          "source",
+                          "later_8k"
+                        ]
+                      }
+                    },
+                    "notes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "metadata": {
+                      "type": "object",
+                      "properties": {
+                        "source": {
+                          "type": "string"
+                        },
+                        "extracted_at": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "disclaimer": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "source",
+                        "extracted_at",
+                        "disclaimer"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "asset",
+                    "count",
+                    "positions",
+                    "notes",
+                    "metadata"
+                  ]
+                },
+                "example": {
+                  "asset": "BTC",
+                  "count": 1,
+                  "positions": [
+                    {
+                      "id": "us_0001050446",
+                      "ticker": "MSTR",
+                      "company_type": "treasury_strategy",
+                      "units": 847666,
+                      "fair_value_usd": 70824007000,
+                      "period_end": "2026-09-30",
+                      "checked": true,
+                      "source": {
+                        "accn": "0001050446-26-000060",
+                        "form": "10-Q",
+                        "filed_date": "2026-11-02"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Payment required (x402 v2): the PAYMENT-REQUIRED header carries the price, network, asset and payTo. Pay, then retry with a PAYMENT-SIGNATURE header.",
+            "headers": {
+              "payment-required": {
+                "description": "base64-encoded JSON payment requirements (x402 v2)",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Unknown company or sector: free 404, before any payment is asked. Invalid parameter: 400, not charged (payment settles only on success)."
+          }
+        },
+        "security": [
+          {
+            "x402": []
+          }
+        ],
+        "x-x402": {
+          "price": "$0.02",
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "asset": "USDC"
+        },
+        "x-payment-info": {
+          "protocols": [
+            "x402"
+          ],
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.02"
+          }
+        },
+        "x-mcp": {
+          "tool": "findata_crypto_treasuries",
+          "select": "treasuries"
+        }
+      }
     }
   },
   "components": {
@@ -2399,6 +5466,14 @@
     "findata_events": {
       "title": "SEC events",
       "description": "Classified SEC events (8-K items such as earnings, executive or auditor changes, impairments; late filings; amendments) with severity and a link to the filing: of ONE company (pass id) or of all covered companies (omit id), filtered by date, type and severity. Not for financial statements: use findata_company_report."
+    },
+    "findata_crypto_treasuries": {
+      "title": "Crypto treasuries (BTC, ETH held by US issuers)",
+      "description": "Crypto held for their own account by SEC-reporting companies (treasury strategies, miners, exchanges), as disclosed in their 10-Q/10-K XBRL: universe lists the issuers covered and the assets open (start here, free); treasuries ranks the issuers of one asset by units held, with cost, fair value, period end and source filing. Figures are as of each period end, not live holdings, with no market price. Not for a company's other fundamentals: use findata_company_report.",
+      "selector": {
+        "name": "view",
+        "description": "What to return, with its price per call"
+      }
     }
   }
 }

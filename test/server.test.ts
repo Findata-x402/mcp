@@ -103,10 +103,10 @@ describe("MCP protocol", () => {
     const { client } = await connect({ elicit: "none" });
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name)).toEqual(["findata_catalog", "findata_company_report", WALLET_TOOL]);
-    expect(tools[0].annotations).toEqual({ title: "Catalog", readOnlyHint: true, openWorldHint: true });
+    expect(tools[0].annotations).toEqual({ title: "Catalog", readOnlyHint: true, idempotentHint: true, openWorldHint: true });
     expect(tools[1]).toMatchObject({
       title: "Company report",
-      description: "[Paid per call in USDC on Base via x402, from your wallet, after your approval: $0.001] One company.",
+      description: "[Paid per call in USDC on Base via x402, from your wallet, after your approval (the only side effect; errors and repeats within the hour cost nothing): $0.001] One company.",
       inputSchema: { type: "object", required: ["detail", "id"] },
       annotations: { title: "Company report", readOnlyHint: false, destructiveHint: true, openWorldHint: true },
     });

@@ -195,7 +195,7 @@ export function toolsFromOpenApi(doc: unknown): ToolDef[] {
     const prices = operations.map((o) => (operations.length > 1 ? `${optionName(draft, o)} ${priceLabel(o.price)}` : priceLabel(o.price)));
     const priceLine = !draft.paid
       ? "[Free]"
-      : `[Paid per call in USDC on Base via x402, from your wallet, after your approval: ${prices.join(", ")}]`;
+      : `[Paid per call in USDC on Base via x402, from your wallet, after your approval (the only side effect; errors and repeats within the hour cost nothing): ${prices.join(", ")}]`;
     draft.description = `${priceLine} ${meta.description ?? operations.map((o) => o.summary).join(" ")}`;
     draft.inputSchema = { type: "object", properties, required, additionalProperties: false };
     tools.push(draft);

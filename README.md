@@ -1,7 +1,8 @@
 # findata-x402-mcp
 
 MCP server for **SEC EDGAR fundamentals of the S&P 500** — one-line verdicts, financials (annual, quarterly, TTM),
-health score, Piotroski / Altman Z'' / accruals signals, peers, anomalies, classified SEC events, screening —
+health score, Piotroski / Altman Z'' / accruals signals, peers, anomalies, classified SEC events, screening,
+crypto holdings (BTC, ETH) disclosed by US issuers —
 from the [findata API](https://api.findata-x402.com). Paid tools pay **per call in USDC on Base** via
 [x402](https://x402.org), from a wallet you configure, **with your approval** and within spending caps. Free tools
 need no wallet.
@@ -135,6 +136,7 @@ gets a refusal explaining this — never a silent payment. Then use a client tha
 | `findata_compare` | from $0.008 | `mode` = `compare` (2 to 10 companies), `peers`, `sector_ranking` |
 | `findata_screen` | $0.02 | companies matching financial criteria, in one call |
 | `findata_events` | $0.005 / $0.01 | classified SEC events of one company (`id`) or of all covered companies |
+| `findata_crypto_treasuries` | free / $0.02 | `view` = `universe` (issuers covered, open assets; free), `treasuries` (issuers of one asset, BTC or ETH, ranked by units held, with cost, fair value and source filing) |
 | `findata_wallet_status` | free, local | wallet address, USDC balance, what was paid, caps and what remains |
 
 The tools and their prices come from the API's `/openapi.json` at startup (a bundled copy is used if the API is

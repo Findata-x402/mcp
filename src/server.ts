@@ -81,7 +81,7 @@ export function createServer(tools: ToolDef[], ctx: ServerContext): Server {
         // is what makes careful clients ask before calling it.
         annotations: t.paid
           ? { title: t.title, readOnlyHint: false, destructiveHint: true, openWorldHint: true }
-          : { title: t.title, readOnlyHint: true, openWorldHint: true },
+          : { title: t.title, readOnlyHint: true, idempotentHint: true, openWorldHint: true },
       })),
       {
         name: WALLET_TOOL,
@@ -91,7 +91,7 @@ export function createServer(tools: ToolDef[], ctx: ServerContext): Server {
           "session and today, the caps and what remains of them, whether payments ask for approval, and each payment " +
           "of the session (tool, amount, transaction). Use it before a series of paid calls, or when a payment is refused.",
         inputSchema: { type: "object" as const, properties: {}, additionalProperties: false },
-        annotations: { title: "Wallet status and spending", readOnlyHint: true, openWorldHint: true },
+        annotations: { title: "Wallet status and spending", readOnlyHint: true, idempotentHint: true, openWorldHint: true },
       },
     ],
   }));
