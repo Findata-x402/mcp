@@ -14,7 +14,7 @@ import { MemoryLedger, type DailyLedger } from "../src/ledger.js";
 import { Budget, BurstGuard } from "../src/policy.js";
 import { toolsFromOpenApi, type ToolDef } from "../src/tools.js";
 import { USER_AGENT } from "../src/version.js";
-import { PAY_TO, startFakeApi, type FakeState } from "./fake-api.js";
+import { PAY_TO, SOLANA_ACCEPT, startFakeApi, type FakeState } from "./fake-api.js";
 
 const ID = [{ name: "id", in: "path", required: true }];
 const DOC = {
@@ -62,6 +62,7 @@ beforeEach(() => {
   };
   state.payTo = PAY_TO;
   state.onPayment = "settle";
+  state.solana = false;
   state.seen.length = 0;
 });
 
@@ -134,6 +135,17 @@ describe("paid routes", () => {
     expect(retry.payment.payload.authorization).toMatchObject({ from: payer, to: PAY_TO, value: "1000" });
     expect(c.budget.spent).toBe(1000n);
     expect(c.budget.payments).toMatchObject([{ tool: "findata_get_company_report", atomic: 1000n, transaction: "0xfeed" }]);
+  });
+
+  it("a 402 that also offers Solana: pays on Base, to findata's Base address", async () => {
+    state.solana = true;
+    const c = ctx();
+    const r = await verdict({ id: "AAPL" }, c);
+    expect(r.isError).toBe(false);
+    const retry = state.seen[1];
+    expect(retry.payment.accepted).toMatchObject({ network: "eip155:8453", payTo: PAY_TO });
+    expect(retry.payment.payload.authorization).toMatchObject({ from: payer, to: PAY_TO, value: "1000" });
+    expect(c.budget.spent).toBe(1000n);
   });
 
   it("POST: the body is sent with the payment too", async () => {
@@ -361,6 +373,14 @@ describe("without a wallet", () => {
     expect(r.text).toMatch(/^findata_get_company_report detail=verdict is a paid call/);
     expect(r.text).toContain("Free tools: findata_resolve_company, findata_get_catalog.");
     expect(state.seen).toHaveLength(1);
+  });
+
+  it("a 402 that also offers Solana: names the Base option, not the Solana one", async () => {
+    state.solana = true;
+    const r = await verdict({ id: "AAPL" }, ctx({}, { withKey: false }));
+    expect(r.text).toContain(`It costs $0.001 in USDC on Base (eip155:8453), paid to ${PAY_TO}`);
+    expect(r.text).not.toContain(SOLANA_ACCEPT.payTo);
+    expect(r.text).not.toContain("Do NOT pay this 402");
   });
 
   it("POST: the body to send too", async () => {

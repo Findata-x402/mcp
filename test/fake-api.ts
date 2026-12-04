@@ -11,6 +11,15 @@ import type { AddressInfo } from "node:net";
 export const NETWORK = "eip155:8453";
 export const USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
 export const PAY_TO = "0xfc74B2F43bfF045E1C507d56729bD38Ab4106ade";
+/** The Solana option the API also offers: same price, another network, asset and address. */
+export const SOLANA_ACCEPT = {
+  scheme: "exact",
+  network: "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+  asset: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+  payTo: "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM",
+  maxTimeoutSeconds: 300,
+  extra: { feePayer: "CjNFTjvBhbJJd2B5ePPMHRLx1ELZpa8dwQgGL727eKww" },
+};
 
 const b64 = (v: unknown) => Buffer.from(JSON.stringify(v)).toString("base64");
 
@@ -21,12 +30,14 @@ export type FakeState = {
   asset: string;
   /** "settle" (default), "reject" (402 again), "error" (500 after payment) */
   onPayment: "settle" | "reject" | "error";
+  /** also offer Solana, listed BEFORE Base (the API lists it after): this server must pick Base whatever the order */
+  solana: boolean;
   /** every request seen: method, path, whether it carried a payment, its body, its User-Agent */
   seen: Array<{ method: string; path: string; paid: boolean; body: string; payment?: any; ua?: string; session?: string }>;
 };
 
 export async function startFakeApi(): Promise<{ url: string; state: FakeState; close: () => Promise<void> }> {
-  const state: FakeState = { prices: {}, payTo: PAY_TO, asset: USDC, onPayment: "settle", seen: [] };
+  const state: FakeState = { prices: {}, payTo: PAY_TO, asset: USDC, onPayment: "settle", solana: false, seen: [] };
   const server: Server = createServer((req, res) => {
     let body = "";
     req.on("data", (c) => (body += c));
@@ -50,6 +61,7 @@ export async function startFakeApi(): Promise<{ url: string; state: FakeState; c
           error,
           resource: { url: `http://${req.headers.host}${path}`, description: "test", mimeType: "application/json" },
           accepts: [
+            ...(state.solana ? [{ ...SOLANA_ACCEPT, amount: price }] : []),
             { scheme: "exact", network: NETWORK, amount: price, asset: state.asset, payTo: state.payTo, maxTimeoutSeconds: 300, extra: { name: "USD Coin", version: "2" } },
           ],
         }),

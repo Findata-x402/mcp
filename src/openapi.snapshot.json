@@ -3,12 +3,12 @@
   "info": {
     "title": "findata-x402",
     "version": "0.1.0",
-    "description": "Normalized financial data on the S&P 500 companies from their SEC EDGAR filings: annual, quarterly and trailing-twelve-month (TTM) financials with ratios, a 0-100 health score with sector rank, accounting signals (Piotroski F-score, Altman Z'', Sloan accruals), anomalies, SEC events, peers, sector rankings and screening. Pay per call in USDC with x402: no account, no API key.\n\nPaid routes answer 402 Payment Required with a PAYMENT-REQUIRED header (base64 JSON, x402 v2: scheme \"exact\", network eip155:8453, asset USDC). An x402 client (e.g. @x402/fetch) signs a USDC authorization and retries with a PAYMENT-SIGNATURE header. An unknown company or sector gets a free 404 before any payment is asked, and the payment is settled only when the response succeeds: any other failed call (4xx, e.g. an invalid parameter) is not charged.",
+    "description": "Normalized financial data on the S&P 500 companies from their SEC EDGAR filings: annual, quarterly and trailing-twelve-month (TTM) financials with ratios, a 0-100 health score with sector rank, accounting signals (Piotroski F-score, Altman Z'', Sloan accruals), anomalies, SEC events, peers, sector rankings and screening. Pay per call in USDC with x402: no account, no API key.\n\nPaid routes answer 402 Payment Required with a PAYMENT-REQUIRED header (base64 JSON, x402 v2: scheme \"exact\", asset USDC, one accepts entry per network: eip155:8453, solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp; same price on each). An x402 client (e.g. @x402/fetch) picks the network it holds USDC on, signs the payment and retries with a PAYMENT-SIGNATURE header. An unknown company or sector gets a free 404 before any payment is asked, and the payment is settled only when the response succeeds: any other failed call (4xx, e.g. an invalid parameter) is not charged.",
     "contact": {
       "name": "findata-x402",
       "email": "contact@findata-x402.com"
     },
-    "x-guidance": "Start here:\n- Check a company is covered, for free: GET /company/{id}/preview (or GET /coverage).\n- Cheapest first call: GET /company/{id}/verdict, a one-line healthy / watch / distress verdict (also a way to test an x402 wallet).\n- Everything on one company in one call: GET /company/{id}/brief.\n- Several companies side by side: GET /compare?ids=AAPL,MSFT.\n- Find companies matching financial criteria: POST /screen.\n\nPaid routes answer 402 Payment Required with a PAYMENT-REQUIRED header (base64 JSON, x402 v2: scheme \"exact\", network eip155:8453, asset USDC). An x402 client (e.g. @x402/fetch) signs a USDC authorization and retries with a PAYMENT-SIGNATURE header. An unknown company or sector gets a free 404 before any payment is asked, and the payment is settled only when the response succeeds: any other failed call (4xx, e.g. an invalid parameter) is not charged."
+    "x-guidance": "Start here:\n- Check a company is covered, for free: GET /company/{id}/preview (or GET /coverage).\n- Cheapest first call: GET /company/{id}/verdict, a one-line healthy / watch / distress verdict (also a way to test an x402 wallet).\n- Everything on one company in one call: GET /company/{id}/brief.\n- Several companies side by side: GET /compare?ids=AAPL,MSFT.\n- Find companies matching financial criteria: POST /screen.\n\nPaid routes answer 402 Payment Required with a PAYMENT-REQUIRED header (base64 JSON, x402 v2: scheme \"exact\", asset USDC, one accepts entry per network: eip155:8453, solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp; same price on each). An x402 client (e.g. @x402/fetch) picks the network it holds USDC on, signs the payment and retries with a PAYMENT-SIGNATURE header. An unknown company or sector gets a free 404 before any payment is asked, and the payment is settled only when the response succeeds: any other failed call (4xx, e.g. an invalid parameter) is not charged."
   },
   "servers": [
     {
@@ -713,6 +713,10 @@
           "price": "$0.001",
           "scheme": "exact",
           "network": "eip155:8453",
+          "networks": [
+            "eip155:8453",
+            "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+          ],
           "asset": "USDC"
         },
         "x-payment-info": {
@@ -1282,6 +1286,10 @@
           "price": "$0.005",
           "scheme": "exact",
           "network": "eip155:8453",
+          "networks": [
+            "eip155:8453",
+            "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+          ],
           "asset": "USDC"
         },
         "x-payment-info": {
@@ -1739,6 +1747,10 @@
           "price": "$0.01",
           "scheme": "exact",
           "network": "eip155:8453",
+          "networks": [
+            "eip155:8453",
+            "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+          ],
           "asset": "USDC"
         },
         "x-payment-info": {
@@ -2015,6 +2027,10 @@
           "price": "$0.005",
           "scheme": "exact",
           "network": "eip155:8453",
+          "networks": [
+            "eip155:8453",
+            "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+          ],
           "asset": "USDC"
         },
         "x-payment-info": {
@@ -2283,6 +2299,10 @@
           "price": "$0.01",
           "scheme": "exact",
           "network": "eip155:8453",
+          "networks": [
+            "eip155:8453",
+            "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+          ],
           "asset": "USDC"
         },
         "x-payment-info": {
@@ -2534,6 +2554,10 @@
           "price": "$0.01",
           "scheme": "exact",
           "network": "eip155:8453",
+          "networks": [
+            "eip155:8453",
+            "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+          ],
           "asset": "USDC"
         },
         "x-payment-info": {
@@ -2904,6 +2928,10 @@
           "price": "$0.01",
           "scheme": "exact",
           "network": "eip155:8453",
+          "networks": [
+            "eip155:8453",
+            "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+          ],
           "asset": "USDC"
         },
         "x-payment-info": {
@@ -3491,6 +3519,10 @@
           "price": "$0.025",
           "scheme": "exact",
           "network": "eip155:8453",
+          "networks": [
+            "eip155:8453",
+            "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+          ],
           "asset": "USDC"
         },
         "x-payment-info": {
@@ -3837,6 +3869,10 @@
           "price": "variable — see description",
           "scheme": "exact",
           "network": "eip155:8453",
+          "networks": [
+            "eip155:8453",
+            "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+          ],
           "asset": "USDC"
         },
         "x-payment-info": {
@@ -4211,6 +4247,10 @@
           "price": "$0.005",
           "scheme": "exact",
           "network": "eip155:8453",
+          "networks": [
+            "eip155:8453",
+            "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+          ],
           "asset": "USDC"
         },
         "x-payment-info": {
@@ -4564,6 +4604,10 @@
           "price": "$0.01",
           "scheme": "exact",
           "network": "eip155:8453",
+          "networks": [
+            "eip155:8453",
+            "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+          ],
           "asset": "USDC"
         },
         "x-payment-info": {
@@ -4753,6 +4797,10 @@
           "price": "$0.01",
           "scheme": "exact",
           "network": "eip155:8453",
+          "networks": [
+            "eip155:8453",
+            "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+          ],
           "asset": "USDC"
         },
         "x-payment-info": {
@@ -5113,6 +5161,10 @@
           "price": "$0.02",
           "scheme": "exact",
           "network": "eip155:8453",
+          "networks": [
+            "eip155:8453",
+            "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+          ],
           "asset": "USDC"
         },
         "x-payment-info": {
@@ -5405,6 +5457,10 @@
           "price": "$0.02",
           "scheme": "exact",
           "network": "eip155:8453",
+          "networks": [
+            "eip155:8453",
+            "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+          ],
           "asset": "USDC"
         },
         "x-payment-info": {
