@@ -44,7 +44,7 @@ export type Config = {
   expectedPayTo?: string;
   /** Where the daily spending record is kept. */
   stateDir: string;
-  /** Base node the wallet balance is read from (findata_wallet_status only). */
+  /** Base node the wallet balance is read from (findata_get_wallet_status only). */
   rpcUrl: string;
 };
 
@@ -85,7 +85,7 @@ export function formatUsd(atomic: bigint): string {
  * FINDATA_EXPECTED_PAYTO         receiving address payments must go to (default on mainnet:
  *                                findata's; on testnet: not pinned unless set)
  * FINDATA_STATE_DIR              where the daily spending record is kept (default ~/.findata-x402-mcp)
- * FINDATA_BASE_RPC_URL           Base node for the wallet balance shown by findata_wallet_status
+ * FINDATA_BASE_RPC_URL           Base node for the wallet balance shown by findata_get_wallet_status
  *                                (default: the public node of the network, https://mainnet.base.org)
  *
  * Command line: --no-wallet = never pay, even with a key set: a paid tool answers with the exact

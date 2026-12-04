@@ -139,7 +139,7 @@ describe("Budget", () => {
     const b = new Budget(30_000n, 1_000_000n, new MemoryLedger());
     b.reserve(25_000n);
     expect(() => b.reserve(10_000n)).toThrow(/session budget reached/);
-    b.commit(25_000n, "findata_company_report", "0x1");
+    b.commit(25_000n, "findata_get_company_report", "0x1");
     b.reserve(5_000n);
     b.release(5_000n);
     expect(b.spent).toBe(25_000n);
@@ -151,7 +151,7 @@ describe("Budget", () => {
     const ledger = new MemoryLedger();
     const morning = new Budget(1_000_000n, 40_000n, ledger);
     morning.reserve(25_000n);
-    morning.commit(25_000n, "findata_company_report");
+    morning.commit(25_000n, "findata_get_company_report");
     const afternoon = new Budget(1_000_000n, 40_000n, ledger); // a restart: new session, same day
     expect(afternoon.spentToday()).toBe(25_000n);
     afternoon.reserve(10_000n);
@@ -167,7 +167,7 @@ describe("Budget", () => {
       },
     });
     b.reserve(1_000n);
-    expect(() => b.commit(1_000n, "findata_company_report")).not.toThrow();
+    expect(() => b.commit(1_000n, "findata_get_company_report")).not.toThrow();
     expect(b.spent).toBe(1_000n);
     expect(() => b.reserve(1_000n)).toThrow(/could not be recorded in \/ro\/x\.json \(EACCES\)/);
   });

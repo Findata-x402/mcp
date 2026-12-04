@@ -121,7 +121,7 @@ gets a refusal explaining this — never a silent payment. Then use a client tha
 | `FINDATA_MAX_USD_PER_DAY` | `2.00` | total paid per UTC day, across restarts and all findata servers of this computer |
 | `FINDATA_MAX_BRIEFS_PER_10_MIN` | `5` | distinct companies `detail=brief` is bought for within 10 minutes |
 | `FINDATA_STATE_DIR` | `~/.findata-x402-mcp` | where the daily spending record (`spending.json`) is kept |
-| `FINDATA_BASE_RPC_URL` | `https://mainnet.base.org` | Base node the wallet balance is read from (`findata_wallet_status` only) |
+| `FINDATA_BASE_RPC_URL` | `https://mainnet.base.org` | Base node the wallet balance is read from (`findata_get_wallet_status` only) |
 | `FINDATA_API_URL` | `https://api.findata-x402.com` | https only (http for localhost) |
 | `FINDATA_NETWORK` | `eip155:8453` (Base) | `eip155:84532` for Base Sepolia tests |
 | `FINDATA_EXPECTED_PAYTO` | findata's receiving address (mainnet) | payments to any other address are refused |
@@ -131,17 +131,23 @@ gets a refusal explaining this — never a silent payment. Then use a client tha
 | Tool | Price | |
 |---|---|---|
 | `findata_resolve_company` | free | ticker / CIK → canonical id, name, country, sector, data available: check before paying |
-| `findata_catalog` | free | every option with its price and HTTP route, coverage, data freshness |
-| `findata_company_report` | $0.001 – $0.025 | one company; `detail` = `verdict` (start here), `snapshot`, `financials` (`period_type`), `health`, `anomalies`, `signals`, `brief` (everything) |
-| `findata_compare` | from $0.008 | `mode` = `compare` (2 to 10 companies), `peers`, `sector_ranking` |
-| `findata_screen` | $0.02 | companies matching financial criteria, in one call |
-| `findata_events` | $0.005 / $0.01 | classified SEC events of one company (`id`) or of all covered companies |
-| `findata_crypto_treasuries` | free / $0.02 | `view` = `universe` (issuers covered, open assets; free), `treasuries` (issuers of one asset, BTC or ETH, ranked by units held, with cost, fair value and source filing) |
-| `findata_wallet_status` | free, local | wallet address, USDC balance, what was paid, caps and what remains |
+| `findata_get_catalog` | free | every option with its price and HTTP route, coverage, data freshness |
+| `findata_get_company_report` | $0.001 – $0.025 | one company; `detail` = `verdict` (start here), `snapshot`, `financials` (`period_type`), `health`, `anomalies`, `signals`, `brief` (everything) |
+| `findata_compare_companies` | from $0.008 | `mode` = `compare` (2 to 10 companies), `peers`, `sector_ranking` |
+| `findata_screen_companies` | $0.02 | companies matching financial criteria, in one call |
+| `findata_list_events` | $0.005 / $0.01 | classified SEC events of one company (`id`) or of all covered companies |
+| `findata_get_crypto_treasuries` | free / $0.02 | `view` = `universe` (issuers covered, open assets; free), `treasuries` (issuers of one asset, BTC or ETH, ranked by units held, with cost, fair value and source filing) |
+| `findata_get_wallet_status` | free, local | wallet address, USDC balance, what was paid, caps and what remains |
 
 The tools and their prices come from the API's `/openapi.json` at startup (a bundled copy is used if the API is
 unreachable): new options appear without updating this package. Each description starts with its prices; paid tools
 are annotated `destructiveHint` (they spend your money).
+
+**Renamed in 0.4.0** (verb_noun): `findata_catalog` → `findata_get_catalog`, `findata_company_report` →
+`findata_get_company_report`, `findata_compare` → `findata_compare_companies`, `findata_screen` →
+`findata_screen_companies`, `findata_events` → `findata_list_events`, `findata_crypto_treasuries` →
+`findata_get_crypto_treasuries`, `findata_wallet_status` → `findata_get_wallet_status`. Arguments and prices are
+unchanged; update any client permission rule or prompt that names the old tools.
 
 ## Safety
 
@@ -153,7 +159,7 @@ are annotated `destructiveHint` (they spend your money).
   signed is checked again before it is sent. The API URL must be https.
 - **Never paid twice for the same data**: the same call within the hour is answered from the session cache.
 - **Protection against your own agent**: `detail=brief` for more than 5 companies within 10 minutes is refused with a
-  suggestion to use `findata_screen` or `findata_compare`, far cheaper than one brief per company.
+  suggestion to use `findata_screen_companies` or `findata_compare_companies`, far cheaper than one brief per company.
 - **Auditable answers**: every paid answer ends with the request made, the amount paid, the transaction, and the
   session and day totals. An unknown company or a bad argument is answered for free by the API, before any payment.
 - The key is read from the environment only: never a tool argument, never logged, never returned.
@@ -169,7 +175,7 @@ for your wallet tool to execute. The free tools work as usual.
 - To the findata API: your tool calls, with the `User-Agent` `findata-x402-mcp/<version>` and an `x-findata-session`
   header — a random id drawn at each start of the server and never stored, so findata can count sessions (how many
   go from a free call to a paid one) without knowing who you are. The API keeps no IP address.
-- To a Base node, only when you call `findata_wallet_status`: your wallet address, to read its USDC balance. The node
+- To a Base node, only when you call `findata_get_wallet_status`: your wallet address, to read its USDC balance. The node
   sees that address and your IP; set `FINDATA_BASE_RPC_URL` to use your own.
 
 ## Source & license

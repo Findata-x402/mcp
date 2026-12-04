@@ -20,17 +20,17 @@ const ID = [{ name: "id", in: "path", required: true }];
 const DOC = {
   "x-mcp-tools": {
     findata_resolve_company: { title: "Resolve", description: "Resolve." },
-    findata_company_report: { title: "Report", description: "Report.", selector: { name: "detail", description: "What" } },
-    findata_screen: { title: "Screen", description: "Screen." },
+    findata_get_company_report: { title: "Report", description: "Report.", selector: { name: "detail", description: "What" } },
+    findata_screen_companies: { title: "Screen", description: "Screen." },
   },
   paths: {
     "/company/{id}/preview": { get: { parameters: ID, "x-mcp": { tool: "findata_resolve_company" } } },
-    "/company/{id}/verdict": { get: { "x-x402": { price: "$0.001" }, parameters: ID, "x-mcp": { tool: "findata_company_report", select: "verdict" } } },
-    "/company/{id}/brief": { get: { "x-x402": { price: "$0.025" }, parameters: ID, "x-mcp": { tool: "findata_company_report", select: "brief" } } },
+    "/company/{id}/verdict": { get: { "x-x402": { price: "$0.001" }, parameters: ID, "x-mcp": { tool: "findata_get_company_report", select: "verdict" } } },
+    "/company/{id}/brief": { get: { "x-x402": { price: "$0.025" }, parameters: ID, "x-mcp": { tool: "findata_get_company_report", select: "brief" } } },
     "/screen": {
       post: {
         "x-x402": { price: "$0.02" },
-        "x-mcp": { tool: "findata_screen" },
+        "x-mcp": { tool: "findata_screen_companies" },
         requestBody: { content: { "application/json": { schema: { type: "object", properties: { filters: { type: "object" }, limit: { type: "integer" } } } } } },
       },
     },
@@ -85,9 +85,9 @@ const paidRequests = () => state.seen.filter((s) => s.paid);
 
 /** The old one-route tools, as calls of the grouped ones. */
 type Args = Record<string, unknown>;
-const verdict = (args: Args, c: CallContext) => callTool(byName.findata_company_report, { detail: "verdict", ...args }, c);
-const brief = (args: Args, c: CallContext) => callTool(byName.findata_company_report, { detail: "brief", ...args }, c);
-const screen = (args: Args, c: CallContext) => callTool(byName.findata_screen, args, c);
+const verdict = (args: Args, c: CallContext) => callTool(byName.findata_get_company_report, { detail: "verdict", ...args }, c);
+const brief = (args: Args, c: CallContext) => callTool(byName.findata_get_company_report, { detail: "brief", ...args }, c);
+const screen = (args: Args, c: CallContext) => callTool(byName.findata_screen_companies, args, c);
 const preview = (args: Args, c: CallContext) => callTool(byName.findata_resolve_company, args, c);
 
 describe("free routes", () => {
@@ -133,7 +133,7 @@ describe("paid routes", () => {
     expect(retry.paid).toBe(true);
     expect(retry.payment.payload.authorization).toMatchObject({ from: payer, to: PAY_TO, value: "1000" });
     expect(c.budget.spent).toBe(1000n);
-    expect(c.budget.payments).toMatchObject([{ tool: "findata_company_report", atomic: 1000n, transaction: "0xfeed" }]);
+    expect(c.budget.payments).toMatchObject([{ tool: "findata_get_company_report", atomic: 1000n, transaction: "0xfeed" }]);
   });
 
   it("POST: the body is sent with the payment too", async () => {
@@ -264,9 +264,9 @@ describe("approval", () => {
     });
     expect((await brief({ id: "AAPL" }, c)).isError).toBe(false);
     expect(prompts).toHaveLength(1);
-    expect(prompts[0]).toMatchObject({ tool: "findata_company_report", route: "GET /company/AAPL/brief", atomic: 25000n, payTo: PAY_TO });
+    expect(prompts[0]).toMatchObject({ tool: "findata_get_company_report", route: "GET /company/AAPL/brief", atomic: 25000n, payTo: PAY_TO });
     expect(prompts[0].message).toBe(
-      `Pay $0.025 in USDC on Base to findata (${PAY_TO}) for GET /company/AAPL/brief (findata_company_report detail=brief)? ` +
+      `Pay $0.025 in USDC on Base to findata (${PAY_TO}) for GET /company/AAPL/brief (findata_get_company_report detail=brief)? ` +
         "Spent so far: $0 of $1 this session, $0 of $2 today (UTC).",
     );
   });
@@ -332,8 +332,8 @@ describe("anti-burst guard (detail=brief)", () => {
     const r = await brief({ id: "GOOG" }, c);
     expect(r.isError).toBe(true);
     expect(r.text).toContain("already bought for 2 companies in the last 10 minutes (AAPL, MSFT; FINDATA_MAX_BRIEFS_PER_10_MIN=2)");
-    expect(r.text).toContain("findata_screen");
-    expect(r.text).toContain("findata_company_report detail=brief was already bought");
+    expect(r.text).toContain("findata_screen_companies");
+    expect(r.text).toContain("findata_get_company_report detail=brief was already bought");
     expect(paidRequests().map((s) => s.path)).toEqual(["/company/AAPL/brief", "/company/MSFT/brief"]);
     // "aapl": another request (not cached), the same company for the guard
     expect((await brief({ id: "aapl" }, c)).isError).toBe(false);
@@ -358,8 +358,8 @@ describe("without a wallet", () => {
     expect(r.text).toContain(`  GET ${api.url}/company/AAPL/verdict\n`);
     expect(r.text).toContain(`It costs $0.001 in USDC on Base (eip155:8453), paid to ${PAY_TO} (findata's address`);
     expect(r.text).toContain("Or set FINDATA_WALLET_PRIVATE_KEY");
-    expect(r.text).toMatch(/^findata_company_report detail=verdict is a paid call/);
-    expect(r.text).toContain("Free tools: findata_resolve_company, findata_catalog.");
+    expect(r.text).toMatch(/^findata_get_company_report detail=verdict is a paid call/);
+    expect(r.text).toContain("Free tools: findata_resolve_company, findata_get_catalog.");
     expect(state.seen).toHaveLength(1);
   });
 

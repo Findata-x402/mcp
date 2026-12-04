@@ -11,20 +11,20 @@ import { buildRequest, catalogOf, toolsFromOpenApi } from "../src/tools.js";
 
 const tools = toolsFromOpenApi(snapshot);
 const byName = Object.fromEntries(tools.map((t) => [t.name, t]));
-const report = byName.findata_company_report;
-const compare = byName.findata_compare;
-const events = byName.findata_events;
+const report = byName.findata_get_company_report;
+const compare = byName.findata_compare_companies;
+const events = byName.findata_list_events;
 
 describe("toolsFromOpenApi (real document)", () => {
   it("a handful of tools serving every data route, in the API's order", () => {
     expect(tools.map((t) => t.name)).toEqual([
       "findata_resolve_company",
-      "findata_catalog",
-      "findata_company_report",
-      "findata_compare",
-      "findata_screen",
-      "findata_events",
-      "findata_crypto_treasuries",
+      "findata_get_catalog",
+      "findata_get_company_report",
+      "findata_compare_companies",
+      "findata_screen_companies",
+      "findata_list_events",
+      "findata_get_crypto_treasuries",
     ]);
     expect(tools.flatMap((t) => t.operations).length).toBe(17);
     expect(tools.flatMap((t) => t.operations.map((o) => o.path))).not.toEqual(
@@ -38,13 +38,13 @@ describe("toolsFromOpenApi (real document)", () => {
 
   it("free tools say so; paid ones start with their price per option", () => {
     expect(byName.findata_resolve_company).toMatchObject({ paid: false, description: expect.stringMatching(/^\[Free\] /) });
-    expect(byName.findata_catalog.paid).toBe(false);
+    expect(byName.findata_get_catalog.paid).toBe(false);
     expect(report.paid).toBe(true);
     expect(report.description).toMatch(
       /^\[Paid per call in USDC on Base via x402, from your wallet, after your approval \(the only side effect; errors and repeats within the hour cost nothing\): detail=verdict \$0\.001, detail=snapshot \$0\.005, .*detail=brief \$0\.025\] Fundamentals of ONE company/,
     );
     expect(compare.description).toContain("mode=compare variable (see its description)");
-    expect(byName.findata_screen.description).toMatch(/^\[Paid per call .*: \$0\.02\] Find S&P 500 companies/);
+    expect(byName.findata_screen_companies.description).toMatch(/^\[Paid per call .*: \$0\.02\] Find S&P 500 companies/);
     expect(events.description).toContain("GET /company/{id}/events $0.005, GET /events $0.01");
   });
 
@@ -79,7 +79,7 @@ describe("toolsFromOpenApi (real document)", () => {
   });
 
   it("POST: the body fields are arguments", () => {
-    const screen = byName.findata_screen;
+    const screen = byName.findata_screen_companies;
     expect(screen.operations[0].method).toBe("POST");
     expect(screen.operations[0].bodyFields).toEqual(expect.arrayContaining(["filters", "limit", "sort_by"]));
   });
@@ -125,7 +125,7 @@ describe("buildRequest", () => {
   });
 
   it("a POST carries its fields in a JSON body", () => {
-    expect(buildRequest(byName.findata_screen, { limit: 3, filters: { health_score_min: 70 } })).toMatchObject({
+    expect(buildRequest(byName.findata_screen_companies, { limit: 3, filters: { health_score_min: 70 } })).toMatchObject({
       pathAndQuery: "/screen",
       body: JSON.stringify({ filters: { health_score_min: 70 }, limit: 3 }),
     });
@@ -148,14 +148,14 @@ it("catalogOf: every option with its route and price", () => {
   const catalog = catalogOf(tools);
   expect(catalog).toHaveLength(17);
   expect(catalog).toContainEqual(
-    expect.objectContaining({ tool: "findata_company_report", option: "detail=verdict", route: "GET /company/{id}/verdict", price: "$0.001" }),
+    expect.objectContaining({ tool: "findata_get_company_report", option: "detail=verdict", route: "GET /company/{id}/verdict", price: "$0.001" }),
   );
   expect(catalog).toContainEqual(expect.objectContaining({ tool: "findata_resolve_company", option: null, price: "free" }));
-  expect(catalog).toContainEqual(expect.objectContaining({ tool: "findata_events", route: "GET /events", price: "$0.01" }));
+  expect(catalog).toContainEqual(expect.objectContaining({ tool: "findata_list_events", route: "GET /events", price: "$0.01" }));
 });
 
-it("findata_crypto_treasuries: a free view and a paid one, the asset only for the paid one", () => {
-  const crypto = byName.findata_crypto_treasuries;
+it("findata_get_crypto_treasuries: a free view and a paid one, the asset only for the paid one", () => {
+  const crypto = byName.findata_get_crypto_treasuries;
   expect(crypto.paid).toBe(true);
   expect(crypto.description).toContain("view=universe free, view=treasuries $0.02");
   expect(crypto.inputSchema.required).toEqual(["view"]);

@@ -57,7 +57,7 @@ const firstSentence = (text: string) => (/^.*?[.!?](\s|$)/.exec(text)?.[0] ?? te
 /** "$0.025" → "$0.025"; a dynamic price → "variable"; free → "free". */
 const priceLabel = (price: string | null) => (price === null ? "free" : /^\$\d/.test(price) ? price : "variable (see its description)");
 
-/** How a call is named to the user: "findata_company_report detail=brief", or the tool alone. */
+/** How a call is named to the user: "findata_get_company_report detail=brief", or the tool alone. */
 export function callName(tool: ToolDef, op: Operation): string {
   return tool.selector && op.select ? `${tool.name} ${tool.selector}=${op.select}` : tool.name;
 }
@@ -260,7 +260,7 @@ export function buildRequest(tool: ToolDef, args: Record<string, unknown> = {}):
   return { op, pathAndQuery, body: JSON.stringify(body) };
 }
 
-/** Every option of every tool with its price and route: what findata_catalog adds to the coverage. */
+/** Every option of every tool with its price and route: what findata_get_catalog adds to the coverage. */
 export function catalogOf(tools: ToolDef[]): Array<Record<string, string | null>> {
   return tools.flatMap((t) =>
     t.operations.map((o) => ({

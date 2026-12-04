@@ -176,8 +176,8 @@ async function fetchAndPay(
       return fail(
         `Payment refused, nothing was paid: ${callName(tool, op)} was already bought for ` +
           `${admitted.companies.length} companies in the last 10 minutes (${admitted.companies.join(", ")}; ` +
-          `FINDATA_MAX_BRIEFS_PER_10_MIN=${ctx.burst.limit}). For many companies, one findata_screen call (criteria, $0.02) ` +
-          `or findata_compare mode=compare (2 to 10 companies at once) costs far less than one brief per company ` +
+          `FINDATA_MAX_BRIEFS_PER_10_MIN=${ctx.burst.limit}). For many companies, one findata_screen_companies call (criteria, $0.02) ` +
+          `or findata_compare_companies mode=compare (2 to 10 companies at once) costs far less than one brief per company ` +
           `($${formatUsd(amount)} each). The same company again is not refused.`,
       );
     }
@@ -287,6 +287,6 @@ function noWalletText(tool: ToolDef, request: BuiltRequest, url: string, accepts
       "Or set FINDATA_WALLET_PRIVATE_KEY in this MCP server's env (a dedicated wallet holding a few USDC on Base) for it to pay, within its caps.",
     );
   }
-  lines.push("Free tools: findata_resolve_company, findata_catalog.");
+  lines.push("Free tools: findata_resolve_company, findata_get_catalog.");
   return lines.join("\n");
 }

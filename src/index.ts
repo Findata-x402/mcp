@@ -56,7 +56,7 @@ async function main(): Promise<void> {
   }
   const { tools, source } = await loadTools(cfg.apiUrl);
   log(
-    `${tools.length} tools from the API (${source}) + findata_wallet_status, for ${cfg.apiUrl}; ` +
+    `${tools.length} tools from the API (${source}) + findata_get_wallet_status, for ${cfg.apiUrl}; ` +
       (payer
         ? `wallet ${payer.address} on ${cfg.network}, payments ${cfg.approval === "ask" ? "ask for approval" : "automatic"}, ` +
           `caps $${formatUsd(cfg.maxAtomicPerCall)}/call, $${formatUsd(cfg.maxAtomicPerSession)}/session, ` +

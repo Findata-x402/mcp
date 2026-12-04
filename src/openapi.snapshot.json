@@ -164,7 +164,7 @@
         },
         "security": [],
         "x-mcp": {
-          "tool": "findata_catalog"
+          "tool": "findata_get_catalog"
         }
       }
     },
@@ -408,7 +408,7 @@
         },
         "security": [],
         "x-mcp": {
-          "tool": "findata_crypto_treasuries",
+          "tool": "findata_get_crypto_treasuries",
           "select": "universe"
         }
       }
@@ -726,7 +726,7 @@
           }
         },
         "x-mcp": {
-          "tool": "findata_company_report",
+          "tool": "findata_get_company_report",
           "select": "verdict"
         }
       }
@@ -1295,7 +1295,7 @@
           }
         },
         "x-mcp": {
-          "tool": "findata_company_report",
+          "tool": "findata_get_company_report",
           "select": "snapshot"
         }
       }
@@ -1752,7 +1752,7 @@
           }
         },
         "x-mcp": {
-          "tool": "findata_company_report",
+          "tool": "findata_get_company_report",
           "select": "financials"
         }
       }
@@ -2028,7 +2028,7 @@
           }
         },
         "x-mcp": {
-          "tool": "findata_company_report",
+          "tool": "findata_get_company_report",
           "select": "health"
         }
       }
@@ -2296,7 +2296,7 @@
           }
         },
         "x-mcp": {
-          "tool": "findata_compare",
+          "tool": "findata_compare_companies",
           "select": "peers"
         }
       }
@@ -2547,7 +2547,7 @@
           }
         },
         "x-mcp": {
-          "tool": "findata_company_report",
+          "tool": "findata_get_company_report",
           "select": "anomalies"
         }
       }
@@ -2917,7 +2917,7 @@
           }
         },
         "x-mcp": {
-          "tool": "findata_company_report",
+          "tool": "findata_get_company_report",
           "select": "signals"
         }
       }
@@ -3504,7 +3504,7 @@
           }
         },
         "x-mcp": {
-          "tool": "findata_company_report",
+          "tool": "findata_get_company_report",
           "select": "brief"
         }
       }
@@ -3851,7 +3851,7 @@
           }
         },
         "x-mcp": {
-          "tool": "findata_compare",
+          "tool": "findata_compare_companies",
           "select": "compare"
         }
       }
@@ -4224,7 +4224,7 @@
           }
         },
         "x-mcp": {
-          "tool": "findata_events"
+          "tool": "findata_list_events"
         }
       }
     },
@@ -4577,7 +4577,7 @@
           }
         },
         "x-mcp": {
-          "tool": "findata_events"
+          "tool": "findata_list_events"
         }
       }
     },
@@ -4766,7 +4766,7 @@
           }
         },
         "x-mcp": {
-          "tool": "findata_compare",
+          "tool": "findata_compare_companies",
           "select": "sector_ranking"
         }
       }
@@ -5126,7 +5126,7 @@
           }
         },
         "x-mcp": {
-          "tool": "findata_screen"
+          "tool": "findata_screen_companies"
         }
       }
     },
@@ -5418,7 +5418,7 @@
           }
         },
         "x-mcp": {
-          "tool": "findata_crypto_treasuries",
+          "tool": "findata_get_crypto_treasuries",
           "select": "treasuries"
         }
       }
@@ -5437,39 +5437,39 @@
   "x-mcp-tools": {
     "findata_resolve_company": {
       "title": "Resolve a company",
-      "description": "Check a company is covered before paying, and get its canonical id: from a ticker (AAPL), a 10-digit SEC CIK (0000320193) or a findata id (us_AAPL) to name, country, SIC sector and whether financial data is available. Use it first instead of guessing identifiers. It does not search by company name. Not for financial data: use findata_company_report."
+      "description": "Check a company is covered before paying, and get its canonical id: from a ticker (AAPL), a 10-digit SEC CIK (0000320193) or a findata id (us_AAPL) to name, country, SIC sector and whether financial data is available. Use it first instead of guessing identifiers. It does not search by company name. Not for financial data: use findata_get_company_report."
     },
-    "findata_catalog": {
+    "findata_get_catalog": {
       "title": "Catalog, prices and coverage",
       "description": "What findata sells and what it costs: every tool and option with its exact price and the HTTP route it calls, plus coverage (countries, SIC sectors, company count) and data freshness (last extraction). Use it to plan spending before several paid calls, or to find SIC sector codes. Not to check one company: use findata_resolve_company."
     },
-    "findata_company_report": {
+    "findata_get_company_report": {
       "title": "Company report (SEC fundamentals)",
-      "description": "Fundamentals of ONE company from its SEC EDGAR XBRL filings, at the level of detail you choose: pick the cheapest detail that answers the question (verdict first). brief has everything in one call, for less than the separate details. Not for several companies (use findata_compare or findata_screen), not for SEC events (use findata_events).",
+      "description": "Fundamentals of ONE company from its SEC EDGAR XBRL filings, at the level of detail you choose: pick the cheapest detail that answers the question (verdict first). brief has everything in one call, for less than the separate details. Not for several companies (use findata_compare_companies or findata_screen_companies), not for SEC events (use findata_list_events).",
       "selector": {
         "name": "detail",
         "description": "What to return, with its price per call"
       }
     },
-    "findata_compare": {
+    "findata_compare_companies": {
       "title": "Compare companies, peers, sector ranking",
-      "description": "Several companies side by side or against their sector: compare (2 to 10 companies you already know, ids=AAPL,MSFT), peers (the companies of one company's sector, to find comparables), sector_ranking (the leaders of one SIC sector by a metric). Use it instead of one findata_company_report per company. Not to search by criteria: use findata_screen.",
+      "description": "Several companies side by side or against their sector: compare (2 to 10 companies you already know, ids=AAPL,MSFT), peers (the companies of one company's sector, to find comparables), sector_ranking (the leaders of one SIC sector by a metric). Use it instead of one findata_get_company_report per company. Not to search by criteria: use findata_screen_companies.",
       "selector": {
         "name": "mode",
         "description": "Which comparison, with its price per call"
       }
     },
-    "findata_screen": {
+    "findata_screen_companies": {
       "title": "Screen companies by criteria",
-      "description": "Find S&P 500 companies matching financial criteria (revenue, margins, ROE, leverage, liquidity, health score, sector, country), sorted and paginated, in ONE call. Use it to search or shortlist, and instead of calling findata_company_report on many companies. Not to look up a company you already know."
+      "description": "Find S&P 500 companies matching financial criteria (revenue, margins, ROE, leverage, liquidity, health score, sector, country), sorted and paginated, in ONE call. Use it to search or shortlist, and instead of calling findata_get_company_report on many companies. Not to look up a company you already know."
     },
-    "findata_events": {
+    "findata_list_events": {
       "title": "SEC events",
-      "description": "Classified SEC events (8-K items such as earnings, executive or auditor changes, impairments; late filings; amendments) with severity and a link to the filing: of ONE company (pass id) or of all covered companies (omit id), filtered by date, type and severity. Not for financial statements: use findata_company_report."
+      "description": "Classified SEC events (8-K items such as earnings, executive or auditor changes, impairments; late filings; amendments) with severity and a link to the filing: of ONE company (pass id) or of all covered companies (omit id), filtered by date, type and severity. Not for financial statements: use findata_get_company_report."
     },
-    "findata_crypto_treasuries": {
+    "findata_get_crypto_treasuries": {
       "title": "Crypto treasuries (BTC, ETH held by US issuers)",
-      "description": "Crypto held for their own account by SEC-reporting companies (treasury strategies, miners, exchanges), as disclosed in their 10-Q/10-K XBRL: universe lists the issuers covered and the assets open (start here, free); treasuries ranks the issuers of one asset by units held, with cost, fair value, period end and source filing. Figures are as of each period end, not live holdings, with no market price. Not for a company's other fundamentals: use findata_company_report.",
+      "description": "Crypto held for their own account by SEC-reporting companies (treasury strategies, miners, exchanges), as disclosed in their 10-Q/10-K XBRL: universe lists the issuers covered and the assets open (start here, free); treasuries ranks the issuers of one asset by units held, with cost, fair value, period end and source filing. Figures are as of each period end, not live holdings, with no market price. Not for a company's other fundamentals: use findata_get_company_report.",
       "selector": {
         "name": "view",
         "description": "What to return, with its price per call"

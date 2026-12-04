@@ -7,12 +7,12 @@
     "url": "https://github.com/Findata-x402/mcp",
     "source": "github"
   },
-  "version": "0.3.0",
+  "version": "0.4.0",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "findata-x402-mcp",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "transport": {
         "type": "stdio"
       },
@@ -50,7 +50,7 @@
         },
         {
           "name": "FINDATA_MAX_BRIEFS_PER_10_MIN",
-          "description": "Distinct companies findata_company_report detail=brief may be bought for within 10 minutes (default 5).",
+          "description": "Distinct companies findata_get_company_report detail=brief may be bought for within 10 minutes (default 5).",
           "isRequired": false,
           "format": "string"
         }

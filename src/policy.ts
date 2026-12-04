@@ -155,7 +155,7 @@ export class Budget {
 export const BURST_WINDOW_MS = 10 * 60_000;
 
 /**
- * Anti-burst guard for findata_company_report detail=brief: a model looping over companies
+ * Anti-burst guard for findata_get_company_report detail=brief: a model looping over companies
  * would pay N × $0.025 where one screen costs $0.02. Beyond the limit of
  * distinct companies within the window, the next new company is refused (the
  * same company again is not a burst). Admission is a reservation, released if

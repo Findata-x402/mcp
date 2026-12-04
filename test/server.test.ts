@@ -21,17 +21,17 @@ import { PAY_TO, startFakeApi } from "./fake-api.js";
 
 const DOC = {
   "x-mcp-tools": {
-    findata_catalog: { title: "Catalog", description: "What is sold." },
-    findata_company_report: { title: "Company report", description: "One company.", selector: { name: "detail", description: "What" } },
+    findata_get_catalog: { title: "Catalog", description: "What is sold." },
+    findata_get_company_report: { title: "Company report", description: "One company.", selector: { name: "detail", description: "What" } },
   },
   paths: {
-    "/coverage": { get: { description: "What is covered.", "x-mcp": { tool: "findata_catalog" } } },
+    "/coverage": { get: { description: "What is covered.", "x-mcp": { tool: "findata_get_catalog" } } },
     "/company/{id}/verdict": {
       get: {
         description: "START HERE.",
         "x-x402": { price: "$0.001" },
         parameters: [{ name: "id", in: "path", required: true }],
-        "x-mcp": { tool: "findata_company_report", select: "verdict" },
+        "x-mcp": { tool: "findata_get_company_report", select: "verdict" },
       },
     },
   },
@@ -102,7 +102,7 @@ describe("MCP protocol", () => {
   it("lists the generated tools plus the local wallet tool; paid tools are not read-only but destructive", async () => {
     const { client } = await connect({ elicit: "none" });
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name)).toEqual(["findata_catalog", "findata_company_report", WALLET_TOOL]);
+    expect(tools.map((t) => t.name)).toEqual(["findata_get_catalog", "findata_get_company_report", WALLET_TOOL]);
     expect(tools[0].annotations).toEqual({ title: "Catalog", readOnlyHint: true, idempotentHint: true, openWorldHint: true });
     expect(tools[1]).toMatchObject({
       title: "Company report",
@@ -116,7 +116,7 @@ describe("MCP protocol", () => {
 
   it("the server explains itself to the model", async () => {
     const { client } = await connect({ elicit: "none" });
-    expect(client.getInstructions()).toMatch(/S&P 500.*findata_resolve_company.*detail=verdict.*approval.*findata_screen/s);
+    expect(client.getInstructions()).toMatch(/S&P 500.*findata_resolve_company.*detail=verdict.*approval.*findata_screen_companies/s);
   });
 
   it("an unknown tool is an error result, not a crash", async () => {
@@ -128,15 +128,15 @@ describe("MCP protocol", () => {
 describe("payment approval (FINDATA_PAYMENT_APPROVAL=ask, the default)", () => {
   it("the client shows the prompt, the user accepts: paid", async () => {
     const { call, prompts } = await connect({ elicit: "accept" });
-    const r = await call("findata_company_report", VERDICT);
+    const r = await call("findata_get_company_report", VERDICT);
     expect(r.isError).toBe(false);
     expect(r.text).toContain("[findata: GET /company/AAPL/verdict — paid $0.001 for this call (tx 0xfeed)");
     expect(prompts).toEqual([
-      `Pay $0.001 in USDC on Base to findata (${PAY_TO}) for GET /company/AAPL/verdict (findata_company_report detail=verdict)? ` +
+      `Pay $0.001 in USDC on Base to findata (${PAY_TO}) for GET /company/AAPL/verdict (findata_get_company_report detail=verdict)? ` +
         "Spent so far: $0 of $1 this session, $0 of $2 today (UTC).",
     ]);
     // the same call again: from the cache, no second prompt
-    expect((await call("findata_company_report", VERDICT)).text).toContain("not charged again");
+    expect((await call("findata_get_company_report", VERDICT)).text).toContain("not charged again");
     expect(prompts).toHaveLength(1);
     expect(paidRequests()).toHaveLength(1);
   });
@@ -146,7 +146,7 @@ describe("payment approval (FINDATA_PAYMENT_APPROVAL=ask, the default)", () => {
     ["cancel", "the approval prompt was dismissed"],
   ] as const)("the user answers %s: nothing paid", async (elicit, reason) => {
     const { call, prompts } = await connect({ elicit });
-    const r = await call("findata_company_report", VERDICT);
+    const r = await call("findata_get_company_report", VERDICT);
     expect(r).toEqual({ isError: true, text: `Payment not approved, nothing was paid: ${reason}` });
     expect(prompts).toHaveLength(1);
     expect(paidRequests()).toHaveLength(0);
@@ -156,7 +156,7 @@ describe("payment approval (FINDATA_PAYMENT_APPROVAL=ask, the default)", () => {
 
   it("a client that cannot show a prompt: refused with the explanation, never paid silently", async () => {
     const { call } = await connect({ elicit: "none" });
-    const r = await call("findata_company_report", VERDICT);
+    const r = await call("findata_get_company_report", VERDICT);
     expect(r).toEqual({ isError: true, text: `Payment not approved, nothing was paid: ${NO_PROMPT_REASON}` });
     expect(r.text).toContain("FINDATA_PAYMENT_APPROVAL=auto");
     expect(paidRequests()).toHaveLength(0);
@@ -164,22 +164,22 @@ describe("payment approval (FINDATA_PAYMENT_APPROVAL=ask, the default)", () => {
 
   it("FINDATA_PAYMENT_APPROVAL=auto: pays within the caps without asking", async () => {
     const { call, prompts } = await connect({ approval: "auto", elicit: "accept" });
-    expect((await call("findata_company_report", VERDICT)).isError).toBe(false);
+    expect((await call("findata_get_company_report", VERDICT)).isError).toBe(false);
     expect(prompts).toHaveLength(0);
     expect(paidRequests()).toHaveLength(1);
   });
 });
 
 describe("catalog", () => {
-  it("findata_catalog: the API's coverage plus every option with its route and price", async () => {
+  it("findata_get_catalog: the API's coverage plus every option with its route and price", async () => {
     const { call } = await connect({ elicit: "none" });
-    const r = await call("findata_catalog");
+    const r = await call("findata_get_catalog");
     expect(r.isError).toBe(false);
     const catalog = JSON.parse(r.text);
     expect(catalog.coverage).toMatchObject({ free: true, path: "/coverage" });
     expect(catalog.options).toEqual([
-      { tool: "findata_catalog", option: null, route: "GET /coverage", price: "free", what: "What is covered." },
-      { tool: "findata_company_report", option: "detail=verdict", route: "GET /company/{id}/verdict", price: "$0.001", what: "START HERE." },
+      { tool: "findata_get_catalog", option: null, route: "GET /coverage", price: "free", what: "What is covered." },
+      { tool: "findata_get_company_report", option: "detail=verdict", route: "GET /company/{id}/verdict", price: "$0.001", what: "START HERE." },
     ]);
     expect(catalog.local_tools[0].tool).toBe(WALLET_TOOL);
     expect(paidRequests()).toHaveLength(0);
@@ -203,7 +203,7 @@ describe("wallet status", () => {
 
   it("what was paid, the caps, the approval mode, the address — never the key", async () => {
     const { call } = await connect({ elicit: "accept" });
-    await call("findata_company_report", VERDICT);
+    await call("findata_get_company_report", VERDICT);
     const text = (await call(WALLET_TOOL)).text;
     const report = JSON.parse(text);
     expect(report).toMatchObject({
@@ -221,7 +221,7 @@ describe("wallet status", () => {
       usdc_balance: null,
     });
     expect(report.wallet).toMatch(/^0x[0-9a-fA-F]{40}$/);
-    expect(report.session_payments).toMatchObject([{ tool: "findata_company_report", usd: "0.001", transaction: "0xfeed" }]);
+    expect(report.session_payments).toMatchObject([{ tool: "findata_get_company_report", usd: "0.001", transaction: "0xfeed" }]);
     expect(text).not.toMatch(/[0-9a-fA-F]{64}/);
   });
 });

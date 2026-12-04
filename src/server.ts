@@ -1,7 +1,7 @@
 /**
  * The MCP server: the tools generated from the API (tools.ts), plus one local
- * free tool, findata_wallet_status (address, balance, what has been paid, caps).
- * findata_catalog is served by the API (coverage) and completed here with every
+ * free tool, findata_get_wallet_status (address, balance, what has been paid, caps).
+ * findata_get_catalog is served by the API (coverage) and completed here with every
  * option's price and route, from the document the tools were built from.
  *
  * Built on the SDK's low-level Server: the tool list is only known at runtime
@@ -23,21 +23,23 @@ import { catalogOf, type ToolDef } from "./tools.js";
 import { SERVER_NAME, SERVER_VERSION } from "./version.js";
 
 export { SERVER_NAME, SERVER_VERSION };
-export const WALLET_TOOL = "findata_wallet_status";
-export const CATALOG_TOOL = "findata_catalog";
+export const WALLET_TOOL = "findata_get_wallet_status";
+export const CATALOG_TOOL = "findata_get_catalog";
 
 /** How long the approval prompt waits for the user. */
 export const APPROVAL_TIMEOUT_MS = 5 * 60_000;
 
 const INSTRUCTIONS =
   "findata: SEC EDGAR fundamentals of the S&P 500 companies (XBRL filings, refreshed daily; SEC events hourly). " +
-  "Start with findata_resolve_company (free) to check a company is covered, then findata_company_report with " +
-  "detail=verdict ($0.001) for a one-line answer; detail=brief ($0.025) has the numbers. findata_catalog (free) lists " +
+  "Start with findata_resolve_company (free) to check a company is covered, then findata_get_company_report with " +
+  "detail=verdict ($0.001) for a one-line answer; detail=brief ($0.025) has the numbers. findata_get_catalog (free) lists " +
   "every option with its price. Paid tools pay in USDC on Base from the configured wallet, within per-call, " +
   "per-session and per-day caps, and each payment waits for the user's approval unless the server is set to pay " +
   "automatically. An unknown company or bad argument costs nothing; the same call again within the hour is served " +
-  "from cache without paying again. For more than a few companies, prefer one findata_screen or findata_compare call " +
-  `to many reports. ${WALLET_TOOL} shows the wallet, its balance and what was paid.`;
+  "from cache without paying again. For more than a few companies, prefer one findata_screen_companies or " +
+  "findata_compare_companies call to many reports. findata_list_events returns classified SEC events (8-K items, late " +
+  "filings); findata_get_crypto_treasuries the BTC / ETH held by US issuers as disclosed in their filings. " +
+  `${WALLET_TOOL} shows the wallet, its balance and what was paid.`;
 
 export const NO_PROMPT_REASON =
   "this server asks the user to approve each payment, and this MCP client cannot show an approval prompt " +
@@ -62,7 +64,7 @@ function elicitApprover(server: Server, relatedRequestId: RequestId): Approver {
 }
 
 export type ServerContext = Omit<CallContext, "approve"> & {
-  /** Reads the wallet's USDC balance (findata_wallet_status); absent = not shown. */
+  /** Reads the wallet's USDC balance (findata_get_wallet_status); absent = not shown. */
   balanceOf?: BalanceReader;
 };
 

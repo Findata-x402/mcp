@@ -1,6 +1,6 @@
 /**
  * The paying wallet's USDC balance, read from a Base node (eth_call
- * balanceOf on Circle's USDC contract) — only when findata_wallet_status is
+ * balanceOf on Circle's USDC contract) — only when findata_get_wallet_status is
  * called, never at startup or before a payment. The node sees the wallet
  * address and the caller's IP: FINDATA_BASE_RPC_URL lets the user pick it.
  */
