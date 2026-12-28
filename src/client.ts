@@ -18,6 +18,7 @@ import { registerExactEvmScheme } from "@x402/evm/exact/client";
 
 import type { SessionCache, Outcome } from "./cache.js";
 import { formatUsd, NETWORK_NAMES, type Config } from "./config.js";
+import { offerLines } from "./offer.js";
 import { BurstGuard, Budget, requirementProblems, signedProblems, type Requirement, type SignedPayload } from "./policy.js";
 import { buildRequest, callName, type BuiltRequest, type ToolDef } from "./tools.js";
 import { USER_AGENT } from "./version.js";
@@ -41,9 +42,20 @@ export type CallContext = {
   approve: Approver;
   payer?: Payer;
   fetch?: typeof fetch;
+  /** Every tool of the server: a refused payment names the free ones the API suggests. Default: this tool only. */
+  tools?: ToolDef[];
 };
 
-export type ToolResult = { text: string; isError: boolean };
+/** `data`: the API's answer parsed, on a success whose body is JSON (the tool's structuredContent). */
+export type ToolResult = { text: string; isError: boolean; data?: unknown };
+
+function parsed(text: string): { data?: unknown } {
+  try {
+    return { data: JSON.parse(text) };
+  } catch {
+    return {};
+  }
+}
 
 const TIMEOUT_MS = 30_000;
 
@@ -101,13 +113,18 @@ export async function callTool(tool: ToolDef, args: Record<string, unknown> | un
   } catch (err) {
     return { text: `findata MCP server error, nothing was charged: ${(err as Error).message}`, isError: true };
   }
-  if (!outcome.paid || outcome.isError) return { text: outcome.text, isError: outcome.isError };
+  if (outcome.isError) return { text: outcome.text, isError: true };
+  if (!outcome.paid) return { text: outcome.text, isError: false, ...parsed(outcome.text) };
 
   const { atomic, transaction, at } = outcome.paid;
   const what = shared
     ? `served from this session's cache, already paid $${formatUsd(atomic)} at ${utcTime(at)}: not charged again`
     : `paid $${formatUsd(atomic)} for this call${transaction ? ` (tx ${transaction})` : ""}`;
-  return { text: `${outcome.text}\n\n[findata: ${outcome.route} — ${what}; ${budgetLine(ctx.budget)}]`, isError: false };
+  return {
+    text: `${outcome.text}\n\n[findata: ${outcome.route} — ${what}; ${budgetLine(ctx.budget)}]`,
+    isError: false,
+    ...parsed(outcome.text),
+  };
 }
 
 async function fetchAndPay(
@@ -156,7 +173,19 @@ async function fetchAndPay(
   }
   const accepts = (paymentRequired.accepts ?? []) as unknown as Requirement[];
 
-  if (!ctx.payer) return fail(noWalletText(tool, request, url, accepts, ctx.cfg));
+  // What the call would have returned, from the 402's body: said with every
+  // refusal below, except a 402 failing this server's checks (a wrong address,
+  // network or token: its offer is not one to follow).
+  const trusted = accepts.some((a) => requirementProblems(a, { network: ctx.cfg.network, expectedPayTo: ctx.cfg.expectedPayTo }).length === 0);
+  let offer: string[] = [];
+  try {
+    if (trusted) offer = offerLines(await first.text(), ctx.tools ?? [tool]);
+  } catch {
+    /* no body: the refusals say what they always said */
+  }
+  const refuse = (text: string) => fail(offer.length ? `${text}\n${offer.join("\n")}` : text);
+
+  if (!ctx.payer) return refuse(noWalletText(tool, request, url, accepts, ctx.cfg));
 
   const reasons: string[] = [];
   const req = accepts.find((a) => {
@@ -164,7 +193,8 @@ async function fetchAndPay(
     reasons.push(...problems);
     return problems.length === 0;
   });
-  if (!req) return fail(`Payment refused by this server's safety rules, nothing was signed: ${reasons.join("; ") || "no payment option"}`);
+  // A trusted 402 is only refused here above the per-call cap: findata's offer, too dear for these settings.
+  if (!req) return refuse(`Payment refused by this server's safety rules, nothing was signed: ${reasons.join("; ") || "no payment option"}`);
   const amount = BigInt(req.amount);
 
   // Anti-burst, then budgets, then the user: each refusal undoes what was taken before it.
@@ -173,11 +203,11 @@ async function fetchAndPay(
     const company = String(args.id).trim().toUpperCase();
     const admitted = ctx.burst.admit(company);
     if (!admitted.ok) {
-      return fail(
+      return refuse(
         `Payment refused, nothing was paid: ${callName(tool, op)} was already bought for ` +
           `${admitted.companies.length} companies in the last 10 minutes (${admitted.companies.join(", ")}; ` +
           `FINDATA_MAX_BRIEFS_PER_10_MIN=${ctx.burst.limit}). For many companies, one findata_screen_companies call (criteria, $0.02) ` +
-          `or findata_compare_companies mode=compare (2 to 10 companies at once) costs far less than one brief per company ` +
+          `or findata_compare_companies mode=compare (2 to 50 companies at once) costs far less than one brief per company ` +
           `($${formatUsd(amount)} each). The same company again is not refused.`,
       );
     }
@@ -188,7 +218,7 @@ async function fetchAndPay(
     ctx.budget.reserve(amount);
   } catch (err) {
     releaseBurst();
-    return fail(`Payment refused, nothing was signed: ${(err as Error).message}`);
+    return refuse(`Payment refused, nothing was signed: ${(err as Error).message}`);
   }
 
   let settled = false;
@@ -205,7 +235,7 @@ async function fetchAndPay(
         `for ${route} (${callName(tool, op)})? Spent so far: $${formatUsd(ctx.budget.spent)} of $${formatUsd(ctx.budget.sessionCapAtomic)} ` +
         `this session, ${today === null ? "unknown" : `$${formatUsd(today)}`} of $${formatUsd(ctx.budget.dailyCapAtomic)} today (UTC).`,
     });
-    if (!decision.approved) return fail(`Payment not approved, nothing was paid: ${decision.reason}`);
+    if (!decision.approved) return refuse(`Payment not approved, nothing was paid: ${decision.reason}`);
 
     const payload = await http.createPaymentPayload({ ...paymentRequired, accepts: [req as never] });
     const problems = signedProblems(payload as unknown as SignedPayload, req);

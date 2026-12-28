@@ -8,9 +8,37 @@
  * tool's description starts with its prices, per option. A route the API binds
  * to a tool reaches MCP clients without a new release of this package; a route
  * it does not bind is not exposed.
+ *
+ * A tool whose every route is in OUTPUT_ROUTES also declares an outputSchema,
+ * built from those routes' 200 schemas in the same document.
  */
 
 export type JsonSchema = Record<string, unknown>;
+
+/**
+ * The routes whose answers the API checks against reference answers
+ * (api/test/contract/responses and postgres, a test here keeps this list equal
+ * to theirs): only for those is the 200 schema of /openapi.json trusted as an
+ * outputSchema — an MCP client rejects an answer that does not match the
+ * schema a tool announces. The schemas themselves always come from the document.
+ */
+export const OUTPUT_ROUTES: ReadonlySet<string> = new Set([
+  "GET /company/{id}/verdict",
+  "GET /company/{id}/snapshot",
+  "GET /company/{id}/financials",
+  "GET /company/{id}/health",
+  "GET /company/{id}/signals",
+  "GET /company/{id}/anomalies",
+  "GET /company/{id}/brief",
+  "GET /company/{id}/valuation",
+  "GET /company/{id}/peers",
+  "GET /compare",
+  "GET /brief",
+  "GET /sector/{code}/ranking",
+  "POST /screen",
+  "GET /company/{id}/events",
+  "GET /events",
+]);
 
 /** One API route served by a tool. */
 export type Operation = {
@@ -27,6 +55,8 @@ export type Operation = {
   required: string[];
   /** Price as the API announces it ("$0.001", "variable — see description"), null = free. */
   price: string | null;
+  /** The JSON schema of its 200 answer, when the route is in OUTPUT_ROUTES and the document has one. */
+  output?: JsonSchema;
 };
 
 export type ToolDef = {
@@ -39,6 +69,8 @@ export type ToolDef = {
   operations: Operation[];
   /** At least one of its routes is paid. */
   paid: boolean;
+  /** Declared when every route has an output schema: the one route's, or any of them (anyOf). */
+  outputSchema?: JsonSchema & { type: "object" };
 };
 
 type OpenApiParam = { name?: string; in?: string; required?: boolean; description?: string; schema?: JsonSchema; example?: unknown };
@@ -49,6 +81,7 @@ type OpenApiOp = {
   requestBody?: { content?: Record<string, { schema?: JsonSchema }> };
   "x-x402"?: { price?: string };
   "x-mcp"?: { tool?: string; select?: string };
+  responses?: Record<string, { content?: Record<string, { schema?: JsonSchema }> }>;
 };
 type McpToolMeta = { title?: string; description?: string; selector?: { name?: string; description?: string } };
 
@@ -104,6 +137,8 @@ function readOperation(method: "GET" | "POST", path: string, op: OpenApiOp) {
     required,
     price: op["x-x402"]?.price ?? null,
   };
+  const output = op.responses?.["200"]?.content?.["application/json"]?.schema;
+  if (OUTPUT_ROUTES.has(`${method} ${path}`) && output && output.type === "object") operation.output = output;
   return { operation, properties };
 }
 
@@ -120,6 +155,17 @@ function mergeSchemas(entries: Array<{ label: string; schema: JsonSchema }>): Js
   const ranges = entries.filter((e) => e.schema.maximum !== undefined).map((e) => `${e.label} at most ${e.schema.maximum}`);
   if (merged.maximum === undefined && ranges.length) merged.description = `${merged.description ?? ""} (${ranges.join(", ")})`.trim();
   return merged;
+}
+
+/**
+ * A tool's outputSchema: the 200 schema of its route, or any of its routes'
+ * (an object matching one of them); none when a route has no trusted schema.
+ */
+function outputSchemaOf(operations: Operation[]): ToolDef["outputSchema"] {
+  if (!operations.every((o) => o.output)) return undefined;
+  const distinct = [...new Map(operations.map((o) => [JSON.stringify(o.output), o.output!])).values()];
+  if (distinct.length === 1) return { ...distinct[0], type: "object" };
+  return { type: "object", anyOf: distinct };
 }
 
 /**
@@ -198,6 +244,7 @@ export function toolsFromOpenApi(doc: unknown): ToolDef[] {
       : `[Paid per call in USDC on Base via x402, from your wallet, after your approval (the only side effect; errors and repeats within the hour cost nothing): ${prices.join(", ")}]`;
     draft.description = `${priceLine} ${meta.description ?? operations.map((o) => o.summary).join(" ")}`;
     draft.inputSchema = { type: "object", properties, required, additionalProperties: false };
+    draft.outputSchema = outputSchemaOf(operations);
     tools.push(draft);
   }
   return tools;
@@ -240,7 +287,11 @@ export function buildRequest(tool: ToolDef, args: Record<string, unknown> = {}):
   const misplaced = Object.keys(args).filter((k) => k !== tool.selector && given(args[k]) && !accepted.has(k));
   if (misplaced.length) throw new Error(`argument(s) ${misplaced.join(", ")} do not apply to ${optionName(tool, op)}`);
   for (const r of op.required) {
-    if (!given(args[r])) throw new Error(`missing required argument: ${r}`);
+    if (given(args[r])) continue;
+    // Without a selector, the arguments pick the route: say which ones pick the others.
+    const others = tool.selector ? [] : candidates.filter((o) => o !== op && o.pathParams.length);
+    const or = others.map((o) => ` (or ${o.pathParams.join(", ")} for ${o.method} ${o.path})`).join("");
+    throw new Error(`missing required argument: ${r}${or}`);
   }
 
   let path = op.path;
@@ -258,6 +309,68 @@ export function buildRequest(tool: ToolDef, args: Record<string, unknown> = {}):
   const body: Record<string, unknown> = {};
   for (const f of op.bodyFields) if (args[f] !== undefined) body[f] = args[f];
   return { op, pathAndQuery, body: JSON.stringify(body) };
+}
+
+/** A route as the API lists it for a company (/resolve candidates, /company/{id}/preview). */
+type ListedRoute = { method?: unknown; path?: unknown; price?: unknown };
+
+/**
+ * The tool call serving one concrete API route, as a model would write it:
+ * "findata_get_company_report detail=verdict id=us_AAPL ($0.001)". A parameter
+ * the API left as a template ({tag}) stays one: the model fills it. Null when
+ * no tool serves the route.
+ */
+export function toolCallFor(tools: ToolDef[], route: ListedRoute): string | null {
+  if (typeof route.method !== "string" || typeof route.path !== "string") return null;
+  const method = route.method.toUpperCase();
+  for (const tool of tools) {
+    for (const op of tool.operations) {
+      if (op.method !== method) continue;
+      const names: string[] = [];
+      const pattern = op.path
+        .split(/\{(\w+)\}/)
+        .map((part, i) => {
+          if (i % 2 === 0) return part.replace(/[.*+?^$()|[\]\\{}]/g, "\\$&");
+          names.push(part);
+          return "([^/]+)";
+        })
+        .join("");
+      const match = new RegExp(`^${pattern}$`).exec(route.path);
+      if (!match) continue;
+      const args = names.map((name, i) => `${name}=${match[i + 1]}`);
+      const head = tool.selector && op.select ? [`${tool.selector}=${op.select}`] : [];
+      const price = typeof route.price === "string" ? route.price : priceLabel(op.price);
+      return `${[tool.name, ...head, ...args].join(" ")} (${price})`;
+    }
+  }
+  return null;
+}
+
+/**
+ * A findata_resolve_company answer with, next to each company's `routes`, the
+ * tool calls serving them (`next_tools`): the model goes on with a tool, not an
+ * HTTP route. Works on both answers — the /resolve candidates and the
+ * /company/{id}/preview of one company; anything else is returned unchanged.
+ */
+export function withNextTools(tools: ToolDef[], answer: unknown): unknown {
+  const annotate = (company: unknown): unknown => {
+    if (!company || typeof company !== "object" || !Array.isArray((company as { routes?: unknown }).routes)) return company;
+    const routes = (company as { routes: ListedRoute[] }).routes;
+    const calls = routes.map((r) => toolCallFor(tools, r)).filter((c): c is string => c !== null);
+    return { ...company, next_tools: calls };
+  };
+  if (!answer || typeof answer !== "object" || Array.isArray(answer)) return answer;
+  const body = answer as { candidates?: unknown };
+  if (Array.isArray(body.candidates)) {
+    return {
+      ...body,
+      candidates: body.candidates.map(annotate),
+      next:
+        "Pick the candidate meant. With its id: a tool of its next_tools, or findata_resolve_company id=<its id> " +
+        "(free) for its latest filing and the fields it won't have. A candidate without an id is not covered.",
+    };
+  }
+  return annotate(answer);
 }
 
 /** Every option of every tool with its price and route: what findata_get_catalog adds to the coverage. */

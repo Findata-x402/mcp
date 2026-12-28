@@ -47,6 +47,7 @@ beforeAll(async () => {
 beforeEach(() => {
   api.state.prices = { "/company/AAPL/verdict": "1000" };
   api.state.seen.length = 0;
+  api.state.bodies = {};
 });
 afterAll(async () => {
   await Promise.all(clients.map((c) => c.close()));
@@ -59,6 +60,7 @@ afterAll(async () => {
  * @param elicit - how the client answers approval prompts; "none" = a client that cannot show them.
  */
 async function connect(opts: {
+  doc?: unknown;
   approval?: "ask" | "auto";
   elicit: "accept" | "decline" | "cancel" | "none";
   balanceOf?: ServerContext["balanceOf"];
@@ -68,7 +70,7 @@ async function connect(opts: {
     FINDATA_WALLET_PRIVATE_KEY: generatePrivateKey(),
     ...(opts.approval ? { FINDATA_PAYMENT_APPROVAL: opts.approval } : {}),
   });
-  const server = createServer(toolsFromOpenApi(DOC), {
+  const server = createServer(toolsFromOpenApi(opts.doc ?? DOC), {
     cfg,
     sessionId: "test-session-0001",
     balanceOf: opts.balanceOf,
@@ -183,6 +185,99 @@ describe("catalog", () => {
     ]);
     expect(catalog.local_tools[0].tool).toBe(WALLET_TOOL);
     expect(paidRequests()).toHaveLength(0);
+  });
+});
+
+describe("findata_resolve_company", () => {
+  const RESOLVE_DOC = {
+    "x-mcp-tools": {
+      findata_resolve_company: { title: "Resolve", description: "Find a company." },
+      ...DOC["x-mcp-tools"],
+    },
+    paths: {
+      "/company/{id}/preview": {
+        get: { parameters: [{ name: "id", in: "path", required: true }], "x-mcp": { tool: "findata_resolve_company" } },
+      },
+      "/resolve": {
+        get: { parameters: [{ name: "q", in: "query", required: true }], "x-mcp": { tool: "findata_resolve_company" } },
+      },
+      ...DOC.paths,
+    },
+  };
+  const verdictRoute = { method: "GET", path: "/company/us_AAPL/verdict", price: "$0.001" };
+
+  it("free text: the candidates, each covered one with the tool calls that serve it", async () => {
+    api.state.bodies["/resolve?q=apple+inc"] = {
+      query: "apple inc",
+      count: 2,
+      candidates: [
+        { id: "us_AAPL", name: "Apple Inc.", in_universe: true, routes: [verdictRoute] },
+        { id: null, name: "Apple Hospitality REIT, Inc.", in_universe: false, routes: [] },
+      ],
+    };
+    const { client, call } = await connect({ doc: RESOLVE_DOC, elicit: "none" });
+    const listed = (await client.listTools()).tools.find((t) => t.name === "findata_resolve_company");
+    expect(listed?.description).toMatch(/^\[Free\] Find a company\. Each covered company comes with next_tools/);
+    const r = await call("findata_resolve_company", { q: "apple inc" });
+    expect(r.isError).toBe(false);
+    const answer = JSON.parse(r.text);
+    expect(answer.candidates[0]).toMatchObject({
+      id: "us_AAPL",
+      routes: [verdictRoute],
+      next_tools: ["findata_get_company_report detail=verdict id=us_AAPL ($0.001)"],
+    });
+    expect(answer.candidates[1].next_tools).toEqual([]);
+    expect(answer.next).toMatch(/findata_resolve_company id=<its id>/);
+    expect(api.state.seen.map((s) => s.path)).toEqual(["/resolve?q=apple+inc"]);
+  });
+
+  it("an id: the preview of that company, with its tool calls", async () => {
+    api.state.bodies["/company/AAPL/preview"] = { id: "us_AAPL", name: "Apple Inc.", routes: [verdictRoute] };
+    const { call } = await connect({ doc: RESOLVE_DOC, elicit: "none" });
+    const answer = JSON.parse((await call("findata_resolve_company", { id: "AAPL" })).text);
+    expect(answer.next_tools).toEqual(["findata_get_company_report detail=verdict id=us_AAPL ($0.001)"]);
+  });
+
+  it("neither: a free error that names both ways", async () => {
+    const { call } = await connect({ doc: RESOLVE_DOC, elicit: "none" });
+    const r = await call("findata_resolve_company", {});
+    expect(r).toMatchObject({ isError: true });
+    expect(r.text).toMatch(/missing required argument: q \(or id for GET \/company\/\{id\}\/preview\)/);
+    expect(api.state.seen).toHaveLength(0);
+  });
+});
+
+describe("outputSchema and structuredContent", () => {
+  const withOutput = (schema: Record<string, unknown>) => {
+    const doc = JSON.parse(JSON.stringify(DOC));
+    doc.paths["/company/{id}/verdict"].get.responses = { "200": { content: { "application/json": { schema } } } };
+    return doc;
+  };
+
+  it("a paid answer: its JSON as structuredContent, checked by the client against the announced schema", async () => {
+    const schema = { type: "object", properties: { paid: { type: "boolean" }, path: { type: "string" } }, required: ["paid"] };
+    const { client } = await connect({ doc: withOutput(schema), approval: "auto", elicit: "none" });
+    const listed = (await client.listTools()).tools;
+    expect(listed.find((t) => t.name === "findata_get_company_report")?.outputSchema).toEqual(schema);
+    expect(listed.find((t) => t.name === "findata_get_catalog")?.outputSchema).toBeUndefined();
+    const r = await client.callTool({ name: "findata_get_company_report", arguments: VERDICT });
+    expect(r.structuredContent).toEqual({ paid: true, path: "/company/AAPL/verdict" });
+    expect((r.content as Array<{ text: string }>)[0].text).toMatch(/^\{"paid":true.*\n\n\[findata: GET \/company\/AAPL\/verdict — paid \$0\.001/s);
+  });
+
+  it("an answer off the schema is rejected by the client: why the schemas are only those of checked routes", async () => {
+    const schema = { type: "object", properties: { verdict: { type: "string" } }, required: ["verdict"] };
+    const { client } = await connect({ doc: withOutput(schema), approval: "auto", elicit: "none" });
+    await client.listTools();
+    await expect(client.callTool({ name: "findata_get_company_report", arguments: VERDICT })).rejects.toThrow(/structured content does not match/i);
+  });
+
+  it("an error keeps no structuredContent", async () => {
+    const { client } = await connect({ doc: withOutput({ type: "object" }), elicit: "none" });
+    await client.listTools();
+    const r = await client.callTool({ name: "findata_get_company_report", arguments: { detail: "verdict", id: "NOPE" } });
+    expect(r.isError).toBe(true);
+    expect(r.structuredContent).toBeUndefined();
   });
 });
 

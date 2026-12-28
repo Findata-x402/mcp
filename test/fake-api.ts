@@ -32,12 +32,16 @@ export type FakeState = {
   onPayment: "settle" | "reject" | "error";
   /** also offer Solana, listed BEFORE Base (the API lists it after): this server must pick Base whatever the order */
   solana: boolean;
+  /** the answer of a free path (exact path + query), instead of the echo */
+  bodies: Record<string, unknown>;
+  /** the body of a paid route's 402 to a request without payment (the API's offer); a string is sent as is */
+  unpaid: unknown;
   /** every request seen: method, path, whether it carried a payment, its body, its User-Agent */
   seen: Array<{ method: string; path: string; paid: boolean; body: string; payment?: any; ua?: string; session?: string }>;
 };
 
 export async function startFakeApi(): Promise<{ url: string; state: FakeState; close: () => Promise<void> }> {
-  const state: FakeState = { prices: {}, payTo: PAY_TO, asset: USDC, onPayment: "settle", solana: false, seen: [] };
+  const state: FakeState = { prices: {}, payTo: PAY_TO, asset: USDC, onPayment: "settle", solana: false, bodies: {}, unpaid: {}, seen: [] };
   const server: Server = createServer((req, res) => {
     let body = "";
     req.on("data", (c) => (body += c));
@@ -53,7 +57,7 @@ export async function startFakeApi(): Promise<{ url: string; state: FakeState; c
 
       if (path.startsWith("/company/NOPE/")) return json(404, { error: "not_found", message: "Company 'NOPE' not found (nothing was charged)" });
       const price = state.prices[path];
-      if (price === undefined) return json(200, { free: true, path, method: req.method, body: body || null });
+      if (price === undefined) return json(200, state.bodies[path] ?? { free: true, path, method: req.method, body: body || null });
 
       const required = (error: string) => ({
         "payment-required": b64({
@@ -66,7 +70,11 @@ export async function startFakeApi(): Promise<{ url: string; state: FakeState; c
           ],
         }),
       });
-      if (!payment) return json(402, {}, required("Payment required"));
+      if (!payment) {
+        if (typeof state.unpaid !== "string") return json(402, state.unpaid, required("Payment required"));
+        res.writeHead(402, { "content-type": "text/plain", ...required("Payment required") });
+        return res.end(state.unpaid);
+      }
       if (state.onPayment === "reject") return json(402, {}, required("insufficient_funds"));
       if (state.onPayment === "error") return json(500, { error: "boom" });
       return json(200, { paid: true, path }, {

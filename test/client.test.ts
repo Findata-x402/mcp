@@ -63,6 +63,7 @@ beforeEach(() => {
   state.payTo = PAY_TO;
   state.onPayment = "settle";
   state.solana = false;
+  state.unpaid = {};
   state.seen.length = 0;
 });
 
@@ -403,5 +404,90 @@ describe("without a wallet", () => {
     const r = await verdict({ id: "AAPL" }, ctx({}, { withKey: false }));
     expect(r.text).toContain("Do NOT pay this 402");
     expect(r.text).not.toContain("make exactly this request");
+  });
+});
+
+describe("a payment not made explains the API's offer (the 402's body)", () => {
+  /** As the API writes it (api/src/services/unpaid-body.ts), for a bank's brief. */
+  const OFFER = {
+    error: "payment_required",
+    message: "$0.025 in USDC on Base or Solana, paid with x402; nothing was charged.",
+    status: 402,
+    price_usd: "0.025",
+    networks: ["Base", "Solana"],
+    you_get: "Everything on one company in one call: verdict, health score, signals, latest financials, red flags.",
+    company: { id: "us_JPM", name: "JPMorgan Chase & Co." },
+    data_as_of: { period_end: "2026-09-30", form: "10-Q", filed: "2026-11-04" },
+    keys: ["verdict", "health_score", "signals.altman_z"],
+    unavailable: { "signals.altman_z": "financial_sector" },
+    free: ["GET /company/us_JPM/preview", "GET /llms.txt"],
+    pay_with: "any x402 client (e.g. @x402/fetch) pays what PAYMENT-REQUIRED asks; MCP: npx -y findata-x402-mcp",
+  };
+  const OFFER_LINES = [
+    "The API's offer for this call (nothing was paid):",
+    "  What this call returns ($0.025): Everything on one company in one call: verdict, health score, signals, latest financials, red flags.",
+    "  Company: JPMorgan Chase & Co. (us_JPM); latest data on file: period ending 2026-09-30, 10-Q filed 2026-11-04.",
+    "  Key fields: verdict, health_score, signals.altman_z.",
+    "  Empty in the answer: signals.altman_z (financial_sector).",
+    "  Free first: findata_resolve_company id=us_JPM (free).",
+  ].join("\n");
+  const withTools = (c: CallContext) => ({ ...c, tools: Object.values(byName) });
+
+  beforeEach(() => {
+    state.unpaid = OFFER;
+  });
+
+  it("no wallet: the request to pay elsewhere, then the offer", async () => {
+    const r = await brief({ id: "AAPL" }, withTools(ctx({}, { withKey: false })));
+    expect(r.isError).toBe(true);
+    expect(r.text).toMatch(/^findata_get_company_report detail=brief is a paid call/);
+    expect(r.text.endsWith(`Free tools: findata_resolve_company, findata_get_catalog.\n${OFFER_LINES}`)).toBe(true);
+  });
+
+  it("a cap reached (per call, session) or the anti-burst guard: the refusal, then the offer", async () => {
+    const perCall = await brief({ id: "AAPL" }, withTools(ctx({ FINDATA_MAX_USD_PER_CALL: "0.01" })));
+    expect(perCall.text).toMatch(/above the per-call cap \$0\.01 \(FINDATA_MAX_USD_PER_CALL\)\n/);
+    expect(perCall.text).toContain(OFFER_LINES);
+
+    const session = await brief({ id: "AAPL" }, withTools(ctx({ FINDATA_MAX_USD_PER_SESSION: "0.02" })));
+    expect(session.text).toMatch(/^Payment refused, nothing was signed: session budget reached/);
+    expect(session.text).toContain(OFFER_LINES);
+
+    const c = withTools(ctx({ FINDATA_MAX_BRIEFS_PER_10_MIN: "1" }));
+    expect((await brief({ id: "AAPL" }, c)).isError).toBe(false);
+    const burst = await brief({ id: "MSFT" }, c);
+    expect(burst.text).toContain("already bought for 1 companies");
+    expect(burst.text).toContain(OFFER_LINES);
+    expect(paidRequests()).toHaveLength(1);
+  });
+
+  it("declined by the user: the decline, then the offer", async () => {
+    const c = withTools(ctx({}, { approve: async () => ({ approved: false, reason: "declined by the user" }) }));
+    const r = await brief({ id: "AAPL" }, c);
+    expect(r).toEqual({ isError: true, text: `Payment not approved, nothing was paid: declined by the user\n${OFFER_LINES}` });
+  });
+
+  it("nothing of this server in it: no key, no wallet address, no MCP install line", async () => {
+    const c = withTools(ctx({}, { approve: async () => ({ approved: false, reason: "declined by the user" }) }));
+    const r = await brief({ id: "AAPL" }, c);
+    expect(r.text).not.toContain(key.slice(2));
+    expect(r.text.toLowerCase()).not.toContain(payer.toLowerCase());
+    expect(r.text).not.toContain("npx");
+  });
+
+  it("a 402 failing this server's checks: refused without its offer", async () => {
+    state.payTo = "0x000000000000000000000000000000000000dEaD";
+    const paying = await brief({ id: "AAPL" }, withTools(ctx()));
+    expect(paying.text).toContain("is not the expected");
+    expect(paying.text).not.toContain("The API's offer");
+    const noWallet = await brief({ id: "AAPL" }, withTools(ctx({}, { withKey: false })));
+    expect(noWallet.text).toContain("Do NOT pay this 402");
+    expect(noWallet.text).not.toContain("The API's offer");
+  });
+
+  it("a body that is not the API's offer: the refusal as before", async () => {
+    state.unpaid = "Payment required";
+    const r = await brief({ id: "AAPL" }, withTools(ctx({}, { approve: async () => ({ approved: false, reason: "declined by the user" }) })));
+    expect(r.text).toBe("Payment not approved, nothing was paid: declined by the user");
   });
 });

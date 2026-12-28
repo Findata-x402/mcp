@@ -3,6 +3,10 @@
  * free tool, findata_get_wallet_status (address, balance, what has been paid, caps).
  * findata_get_catalog is served by the API (coverage) and completed here with every
  * option's price and route, from the document the tools were built from.
+ * A tool with an outputSchema (tools.ts, OUTPUT_ROUTES) answers with
+ * structuredContent too: the API's JSON as is.
+ * findata_resolve_company's answers get, for each covered company, the tool
+ * calls that serve it (next_tools), from the routes the API lists for it.
  *
  * Built on the SDK's low-level Server: the tool list is only known at runtime
  * (from the API's OpenAPI document), with JSON Schemas as the API publishes them.
@@ -19,19 +23,25 @@ import { CallToolRequestSchema, ListToolsRequestSchema, type RequestId } from "@
 import type { BalanceReader } from "./balance.js";
 import { formatUsd } from "./config.js";
 import { AUTO_APPROVE, callTool, type Approver, type CallContext } from "./client.js";
-import { catalogOf, type ToolDef } from "./tools.js";
+import { catalogOf, withNextTools, type ToolDef } from "./tools.js";
 import { SERVER_NAME, SERVER_VERSION } from "./version.js";
 
 export { SERVER_NAME, SERVER_VERSION };
 export const WALLET_TOOL = "findata_get_wallet_status";
 export const CATALOG_TOOL = "findata_get_catalog";
+export const RESOLVE_TOOL = "findata_resolve_company";
+
+/** What this server adds to findata_resolve_company's answers (withNextTools), said in its description. */
+const RESOLVE_ADDS = " Each covered company comes with next_tools: the tool calls that serve it, with their price.";
 
 /** How long the approval prompt waits for the user. */
 export const APPROVAL_TIMEOUT_MS = 5 * 60_000;
 
 const INSTRUCTIONS =
   "findata: SEC EDGAR fundamentals of the S&P 500 companies (XBRL filings, refreshed daily; SEC events hourly). " +
-  "Start with findata_resolve_company (free) to check a company is covered, then findata_get_company_report with " +
+  "Start with findata_resolve_company (free): q = a name, a former ticker or a CIK when you don't know the identifier " +
+  "(Apple, FB), id = a ticker or CIK to check a company is covered; its answer lists the tool calls that serve each " +
+  "company. Then findata_get_company_report with " +
   "detail=verdict ($0.001) for a one-line answer; detail=brief ($0.025) has the numbers. findata_get_catalog (free) lists " +
   "every option with its price. Paid tools pay in USDC on Base from the configured wallet, within per-call, " +
   "per-session and per-day caps, and each payment waits for the user's approval unless the server is set to pay " +
@@ -39,6 +49,7 @@ const INSTRUCTIONS =
   "from cache without paying again. For more than a few companies, prefer one findata_screen_companies or " +
   "findata_compare_companies call to many reports. findata_list_events returns classified SEC events (8-K items, late " +
   "filings); findata_get_crypto_treasuries the BTC / ETH held by US issuers as disclosed in their filings. " +
+  "findata_list_changes (free) lists the companies with new figures since a date, to pay only for those. " +
   `${WALLET_TOOL} shows the wallet, its balance and what was paid.`;
 
 export const NO_PROMPT_REASON =
@@ -77,8 +88,9 @@ export function createServer(tools: ToolDef[], ctx: ServerContext): Server {
       ...tools.map((t) => ({
         name: t.name,
         title: t.title,
-        description: t.description,
+        description: t.name === RESOLVE_TOOL ? `${t.description}${RESOLVE_ADDS}` : t.description,
         inputSchema: t.inputSchema,
+        ...(t.outputSchema ? { outputSchema: t.outputSchema } : {}),
         // A paid tool spends the user's money: not read-only, and destructive, which
         // is what makes careful clients ask before calling it.
         annotations: t.paid
@@ -135,7 +147,7 @@ export function createServer(tools: ToolDef[], ctx: ServerContext): Server {
       return { content: [{ type: "text" as const, text: `Unknown tool: ${name}` }], isError: true };
     }
     const approve = ctx.cfg.approval === "auto" ? AUTO_APPROVE : elicitApprover(server, extra.requestId);
-    const result = await callTool(tool, args as Record<string, unknown> | undefined, { ...ctx, approve });
+    const result = await callTool(tool, args as Record<string, unknown> | undefined, { ...ctx, approve, tools });
     if (name === CATALOG_TOOL && !result.isError) {
       let coverage: unknown = result.text;
       try {
@@ -150,6 +162,21 @@ export function createServer(tools: ToolDef[], ctx: ServerContext): Server {
         payment: "USDC on Base via x402; unknown company or bad argument: free error; same call within the hour: not paid again",
       };
       return { content: [{ type: "text" as const, text: JSON.stringify(catalog) }] };
+    }
+    if (name === RESOLVE_TOOL && !result.isError) {
+      try {
+        return { content: [{ type: "text" as const, text: JSON.stringify(withNextTools(tools, JSON.parse(result.text))) }] };
+      } catch {
+        /* not JSON: as the API wrote it */
+      }
+    }
+    if (tool.outputSchema && !result.isError) {
+      // Announced an outputSchema: the answer goes as structuredContent too (the text keeps the receipt line).
+      const data = result.data;
+      if (!data || typeof data !== "object" || Array.isArray(data)) {
+        return { content: [{ type: "text" as const, text: `findata API answer is not a JSON object: ${result.text}` }], isError: true };
+      }
+      return { content: [{ type: "text" as const, text: result.text }], structuredContent: data as Record<string, unknown> };
     }
     return { content: [{ type: "text" as const, text: result.text }], isError: result.isError };
   });
