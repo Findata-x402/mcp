@@ -190,6 +190,40 @@ gets a refusal explaining this — never a silent payment. Then use a client tha
 | `FINDATA_NETWORK` | `eip155:8453` (Base) | `eip155:84532` for Base Sepolia tests |
 | `FINDATA_EXPECTED_PAYTO` | findata's receiving address (mainnet) | payments to any other address are refused |
 
+## Quick start without MCP: one curl, ten lines of Node
+
+The API is plain HTTP. A free route answers as is — is the company covered, and what each route costs for it:
+
+```sh
+curl https://api.findata-x402.com/company/AAPL/preview
+```
+
+A paid route answers `402` with its price; an x402 client signs the USDC payment and resends the request. The
+cheapest one, the verdict ($0.001), from a dedicated wallet holding a few USDC on Base
+([`examples/quickstart.mjs`](examples/quickstart.mjs)):
+
+```sh
+npm i @x402/fetch @x402/evm viem
+```
+
+```js
+import { wrapFetchWithPaymentFromConfig, decodePaymentResponseHeader } from "@x402/fetch";
+import { ExactEvmScheme } from "@x402/evm";
+import { privateKeyToAccount } from "viem/accounts";
+
+const account = privateKeyToAccount(process.env.WALLET_KEY); // dedicated wallet, a few USDC on Base
+const pay = wrapFetchWithPaymentFromConfig(fetch, {
+  schemes: [{ network: "eip155:8453", client: new ExactEvmScheme(account) }],
+});
+const res = await pay("https://api.findata-x402.com/company/AAPL/verdict"); // $0.001
+console.log(res.status, await res.json());
+const receipt = res.headers.get("PAYMENT-RESPONSE");
+if (receipt) console.log("paid, tx", decodePaymentResponseHeader(receipt).transaction);
+```
+
+Save it as `quickstart.mjs` and run `WALLET_KEY=0x… node quickstart.mjs` (Node 20 or later). Nothing is charged
+unless the answer succeeds: an empty wallet gets a `402` saying `insufficient_funds`.
+
 ## Tools
 
 | Tool | Price | |
