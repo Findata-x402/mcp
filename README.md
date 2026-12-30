@@ -3,14 +3,78 @@
 MCP server for **SEC EDGAR fundamentals of the S&P 500** — one-line verdicts, financials (annual, quarterly, TTM),
 health score, Piotroski / Altman Z'' / accruals signals, peers, anomalies, classified SEC events, screening,
 crypto holdings (BTC, ETH) disclosed by US issuers —
-from the [findata API](https://api.findata-x402.com). Paid tools pay **per call in USDC on Base** via
-[x402](https://x402.org), from a wallet you configure, **with your approval** and within spending caps. Free tools
-need no wallet.
+from the [findata API](https://api.findata-x402.com). Free tools need no wallet and no account. Paid tools cost
+**from $0.001 per call, in USDC on Base** via [x402](https://x402.org) — and you can pay them **without
+putting a private key in any configuration file**.
+
+## Ways to pay
+
+Start with the first one; move down only when you need to.
+
+| | What you set up | Private key in your configuration |
+|---|---|---|
+| **1. Free tools** | nothing | none |
+| **2. A wallet tool pays** — Coinbase Payments MCP or AgentCash | that tool, next to this server started with `--no-wallet` | none |
+| **3. This server pays** | a dedicated wallet holding a few USDC on Base | yes — [Configure with a dedicated wallet key](#configure-with-a-dedicated-wallet-key) |
+
+### 1. Free tools: no wallet
+
+```json
+{
+  "mcpServers": {
+    "findata": {
+      "command": "npx",
+      "args": ["-y", "findata-x402-mcp"]
+    }
+  }
+}
+```
+
+With Claude Code: `claude mcp add --scope user --transport stdio findata -- npx -y findata-x402-mcp`. For the
+other clients, the file this block goes in is listed [below](#configure-with-a-dedicated-wallet-key).
+
+`findata_resolve_company`, `findata_get_catalog`, `findata_list_changes` and the crypto `universe` view answer as
+is. A paid tool answers with its price, what it would return for that company and the fields that would be empty —
+you see what you would buy before setting up any payment.
+
+### 2. A wallet tool pays: no private key to handle
+
+Start this server with `--no-wallet`: it never pays and does not even read a key.
+
+```json
+{
+  "mcpServers": {
+    "findata": {
+      "command": "npx",
+      "args": ["-y", "findata-x402-mcp", "--no-wallet"]
+    }
+  }
+}
+```
+
+A paid tool then answers with the exact HTTP request to make, its price and the address it must pay. Your agent
+hands that request to an x402 wallet tool installed next to this server:
+
+- **[Coinbase Payments MCP](https://github.com/coinbase/payments-mcp)** — `npx @coinbase/payments-mcp` installs a
+  wallet with its onramp and configures your client (Claude Desktop, Claude Code, Codex, Gemini CLI). No seed
+  phrase, no key to copy.
+- **[AgentCash](https://www.npmjs.com/package/agentcash)** — `npx agentcash install`. It creates its own wallet on
+  first run (kept in `~/.agentcash/`, not in your client's configuration); you fund it with a deposit link or an
+  invite code, and its `fetch` tool pays the request.
+
+Any other x402 wallet tool that pays USDC on Base works the same way. In this mode the approval and the spending
+limits are those of the wallet tool: this server's approval prompt and caps apply only when it pays itself.
+
+### 3. This server pays: a dedicated wallet key
+
+For payments **approved one by one in your client** and held within caps the model cannot raise (per call, per
+session, per day), give this server the key of a wallet created for it — see the next section.
+
+## Configure with a dedicated wallet key
 
 Use a **dedicated wallet** that only ever holds a few USDC on Base — never your main wallet. Its key is the only
-secret; the blocks below keep it out of the configuration file wherever the client allows it.
-
-## Configure
+secret; the blocks below keep it out of the configuration file wherever the client allows it. For the two keyless
+ways above, use the same files without the `env` line.
 
 ### Claude Code
 
@@ -170,12 +234,6 @@ unchanged; update any client permission rule or prompt that names the old tools.
   call would have returned, from the API's 402 (price, what the route returns, the company and the date of its
   latest filing, the fields that will be empty for it, the free tools to use first). Never a figure: the API sells those.
 - The key is read from the environment only: never a tool argument, never logged, never returned.
-
-## Already have an x402 wallet tool?
-
-Start the server with `--no-wallet` (`"args": ["-y", "findata-x402-mcp", "--no-wallet"]`): it does not pay, and does
-not even read a key. A paid tool then answers with the exact request to make, its price and the address it must pay,
-for your wallet tool to execute. The free tools work as usual.
 
 ## What is sent where
 

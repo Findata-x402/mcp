@@ -2030,7 +2030,7 @@
     "/company/{id}/financials": {
       "get": {
         "operationId": "getCompanyFinancials",
-        "description": "Full financial history of a company with computed ratios (margins, ROE, leverage, liquidity, growth): fiscal years by default, quarters or trailing twelve months with ?period_type=quarterly|ttm. Use for trends over several periods; for the latest figures only, use /company/{id}/snapshot. Source: SEC EDGAR XBRL filings of the S&P 500 companies, refreshed daily; coverage: GET /coverage (free). Unknown company: free 404, no payment asked.",
+        "description": "Financial history of a company with computed ratios (margins, ROE, leverage, liquidity, growth): fiscal years by default, quarters or trailing twelve months with ?period_type=quarterly|ttm. 3 years by default, up to 15 with ?years=N ($0.02 above 3). Use for trends over several periods; for the latest figures only, use /company/{id}/snapshot. Source: SEC EDGAR XBRL filings of the S&P 500 companies, refreshed daily; coverage: GET /coverage (free). Unknown company: free 404, no payment asked.",
         "parameters": [
           {
             "name": "id",
@@ -2085,6 +2085,18 @@
               ],
               "description": "rows (default): a list of periods; columns: one array per field ({periods: [\"FY2025\", …], columns: {revenue: […]}}), the currency and units once"
             }
+          },
+          {
+            "name": "years",
+            "in": "query",
+            "required": false,
+            "description": "Fiscal years of history (1-15; quarterly and ttm: 4 periods a year), $0.02 above 3. Adds history.coverage_from (oldest period held) and per period mapping_checked (false before 2021-01-01: older XBRL mapping not audited). Default: 3 years, 8 quarters, 5 TTM",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 15,
+              "description": "Fiscal years of history (1-15; quarterly and ttm: 4 periods a year), $0.02 above 3. Adds history.coverage_from (oldest period held) and per period mapping_checked (false before 2021-01-01: older XBRL mapping not audited). Default: 3 years, 8 quarters, 5 TTM"
+            }
           }
         ],
         "responses": {
@@ -2109,6 +2121,28 @@
                           "enum": [
                             "standard",
                             "on_demand"
+                          ]
+                        },
+                        "history": {
+                          "type": "object",
+                          "properties": {
+                            "years": {
+                              "type": "number"
+                            },
+                            "coverage_from": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "mapping_checked_from": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "years",
+                            "coverage_from",
+                            "mapping_checked_from"
                           ]
                         },
                         "periods": {
@@ -2377,6 +2411,9 @@
                                     "net_income_exceeds_revenue"
                                   ]
                                 }
+                              },
+                              "mapping_checked": {
+                                "type": "boolean"
                               }
                             },
                             "required": [
@@ -2539,6 +2576,28 @@
                             "on_demand"
                           ]
                         },
+                        "history": {
+                          "type": "object",
+                          "properties": {
+                            "years": {
+                              "type": "number"
+                            },
+                            "coverage_from": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "mapping_checked_from": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "years",
+                            "coverage_from",
+                            "mapping_checked_from"
+                          ]
+                        },
                         "periods": {
                           "type": "array",
                           "items": {
@@ -2805,6 +2864,9 @@
                                     "net_income_exceeds_revenue"
                                   ]
                                 }
+                              },
+                              "mapping_checked": {
+                                "type": "boolean"
                               }
                             },
                             "required": [
@@ -2926,6 +2988,28 @@
                           "enum": [
                             "standard",
                             "on_demand"
+                          ]
+                        },
+                        "history": {
+                          "type": "object",
+                          "properties": {
+                            "years": {
+                              "type": "number"
+                            },
+                            "coverage_from": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "mapping_checked_from": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "years",
+                            "coverage_from",
+                            "mapping_checked_from"
                           ]
                         },
                         "period_type": {
@@ -3150,7 +3234,7 @@
           }
         ],
         "x-x402": {
-          "price": "$0.01",
+          "price": "variable — see description",
           "scheme": "exact",
           "network": "eip155:8453",
           "networks": [
@@ -3164,9 +3248,10 @@
             "x402"
           ],
           "price": {
-            "mode": "fixed",
+            "mode": "dynamic",
             "currency": "USD",
-            "amount": "0.01"
+            "min": "0.01",
+            "max": "0.02"
           }
         },
         "x-mcp": {

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.1
+
+- README: a "Ways to pay" block opens it, the keyless ways first — free tools without a wallet, then an x402 wallet
+  tool (Coinbase Payments MCP, AgentCash) paying next to this server started with `--no-wallet` — and the dedicated
+  wallet key last. No change to the server's code.
+- Bundled tool list (used when the API is unreachable at startup) refreshed: `findata_get_company_report
+  detail=financials` takes `years` (1 to 15 fiscal years of history; $0.01, $0.02 above 3).
+
 ## 0.5.0
 
 - `findata_resolve_company` takes free text: `q` (a name, a former ticker, a CIK: `Apple`, `FB`) returns up to 5
